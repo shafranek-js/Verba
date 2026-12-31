@@ -238,6 +238,7 @@
         <select id="micSelect" data-i18n-title="micSelectTitle" title="Select microphone">
           <option value="" data-i18n="micDefault">Default microphone</option>
         </select>
+        <button type="button" id="unlockMicsCall" class="mini-btn" hidden data-i18n="unlockMicsBtn" data-i18n-title="unlockMicsTitle" title="Allow microphone access to list all devices">Detect mics</button>
       </div>
       <div class="vu" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuMic"></i></div>
     </div>
@@ -398,6 +399,7 @@
       <select id="dictMicSelect" data-i18n-title="micSelectTitle" title="Select microphone">
         <option value="" data-i18n="micDefault">Default microphone</option>
       </select>
+      <button type="button" id="unlockMicsDict" class="mini-btn" hidden data-i18n="unlockMicsBtn" data-i18n-title="unlockMicsTitle" title="Allow microphone access to list all devices">Detect mics</button>
       <div class="vu" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuDict"></i></div>
       <span id="langDict" class="badge lang" hidden>—</span>
     </div>
@@ -1765,11 +1767,16 @@ async function refreshMicList() {
   try {
     const devs = await navigator.mediaDevices.enumerateDevices();
     const mics = devs.filter(d => d.kind === "audioinput");
+    const hasLabels = mics.some(d => d.label && d.label.trim().length > 0);
+    $("unlockMicsCall").hidden = hasLabels;
+    $("unlockMicsDict").hidden = hasLabels;
+    let savedMic = "";
+    try { savedMic = localStorage.getItem("verba.micId") || ""; } catch {}
     for (const id of ["micSelect", "dictMicSelect"]) {
       const sel = $(id); if (!sel) continue;
-      const prev = sel.value;
+      const prev = sel.value || savedMic;
       sel.innerHTML = "";
-      if (!mics.length) {
+      if (!mics.length || !hasLabels) {
         const opt = document.createElement("option");
         opt.value = ""; opt.textContent = tr("micDefault");
         sel.appendChild(opt); continue;
@@ -1777,12 +1784,39 @@ async function refreshMicList() {
       for (const d of mics) {
         const opt = document.createElement("option");
         opt.value = d.deviceId;
-        opt.textContent = d.label || tr("micFallbackLabel", { id: d.deviceId.slice(0, 6) });
+        opt.textContent = d.label || (d.deviceId ? tr("micFallbackLabel", { id: d.deviceId.slice(0, 6) }) : tr("micDefault"));
         sel.appendChild(opt);
       }
       if (prev && mics.some(d => d.deviceId === prev)) sel.value = prev;
     }
   } catch {}
+}
+
+async function unlockMicrophones() {
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    await refreshMicList();
+  } catch (err) {
+    if (currentTab === "dict") setDictStatusKey("unlockMicsErr", { msg: err.message }, true);
+    else setStatusKey("unlockMicsErr", { msg: err.message }, true);
+  }
+}
+
+$("unlockMicsCall").addEventListener("click", unlockMicrophones);
+$("unlockMicsDict").addEventListener("click", unlockMicrophones);
+for (const id of ["micSelect", "dictMicSelect"]) {
+  $(id).addEventListener("change", ev => {
+    const val = ev.target.value;
+    try { localStorage.setItem("verba.micId", val); } catch {}
+    for (const other of ["micSelect", "dictMicSelect"]) {
+      if (other !== id && [...$(other).options].some(o => o.value === val)) $(other).value = val;
+    }
+  });
+}
+if (navigator.mediaDevices?.addEventListener) {
+  navigator.mediaDevices.addEventListener("devicechange", refreshMicList);
 }
 
 // ---- Stereo-safe AudioWorklet ----

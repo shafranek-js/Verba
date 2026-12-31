@@ -57,6 +57,9 @@
       micSelectTitle: "Select microphone",
       micDefault: "Default microphone",
       micFallbackLabel: "Microphone ({id})",
+      unlockMicsBtn: "Detect mics",
+      unlockMicsTitle: "Allow microphone access to list all devices",
+      unlockMicsErr: "Microphone access denied: {msg}",
       vuMicTitle: "Microphone level",
 
       tipLabel: "How call audio capture works:",
@@ -202,6 +205,9 @@
       micSelectTitle: "Выбор микрофона",
       micDefault: "Микрофон по умолчанию",
       micFallbackLabel: "Микрофон ({id})",
+      unlockMicsBtn: "Найти микрофоны",
+      unlockMicsTitle: "Разрешить доступ к микрофону, чтобы увидеть все устройства",
+      unlockMicsErr: "Нет доступа к микрофону: {msg}",
       vuMicTitle: "Уровень микрофона",
 
       tipLabel: "Как подключить звук звонка:",
@@ -347,6 +353,9 @@
       micSelectTitle: "Výběr mikrofonu",
       micDefault: "Výchozí mikrofon",
       micFallbackLabel: "Mikrofon ({id})",
+      unlockMicsBtn: "Načíst mikrofony",
+      unlockMicsTitle: "Povolit přístup k mikrofonu pro zobrazení všech zařízení",
+      unlockMicsErr: "Přístup k mikrofonu odepřen: {msg}",
       vuMicTitle: "Úroveň mikrofonu",
 
       tipLabel: "Jak připojit zvuk hovoru:",
