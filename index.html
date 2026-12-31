@@ -93,6 +93,22 @@
           </svg>
         </button>
       </div>
+
+      <div class="settings-wrap">
+        <button type="button" id="settingsBtn" class="icon-btn" aria-expanded="false" aria-controls="settingsMenu" data-i18n-title="settingsTitle" data-i18n-aria="settingsTitle" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <div id="settingsMenu" class="settings-popover" hidden>
+          <div class="settings-title" data-i18n="settingsTitle">Settings</div>
+          <label class="settings-row">
+            <span data-i18n="optShowTip">Show call audio tip</span>
+            <span class="switch sm"><input type="checkbox" id="optShowTip" checked></span>
+          </label>
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -244,13 +260,20 @@
     </div>
   </section>
 
-  <!-- Helpful Tip -->
-  <div class="tip-banner">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-    </svg>
-    <div><strong data-i18n="tipLabel">How call audio capture works:</strong> <span data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</span></div>
-  </div>
+  <!-- Collapsible & Dismissible Call Audio Tip -->
+  <details id="tipCard" class="tip-card">
+    <summary>
+      <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <span data-i18n="tipLabel">How to capture call audio</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+      <button type="button" id="tipDismiss" class="tip-close" data-i18n-title="tipDismissAria" data-i18n-aria="tipDismissAria" title="Hide tip" aria-label="Hide tip">×</button>
+    </summary>
+    <div class="tip-body" data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</div>
+  </details>
 
   <!-- Context Biasing -->
   <details class="ctx">
@@ -843,6 +866,44 @@ document.querySelectorAll("[data-ui-lang]").forEach(btn => {
 });
 document.querySelectorAll("[data-theme-btn]").forEach(btn => {
   btn.addEventListener("click", () => setTheme(btn.dataset.themeBtn));
+});
+
+// ---- Settings & Tip visibility ----
+function setShowTip(show) {
+  const val = !!show;
+  $("tipCard").hidden = !val;
+  $("optShowTip").checked = val;
+  try { localStorage.setItem("verba.showTip", val ? "1" : "0"); } catch {}
+}
+function loadTipPref() {
+  let show = true;
+  try {
+    if (localStorage.getItem("verba.showTip") === "0") show = false;
+  } catch {}
+  $("tipCard").hidden = !show;
+  $("optShowTip").checked = show;
+}
+function setSettingsOpen(open) {
+  $("settingsMenu").hidden = !open;
+  $("settingsBtn").classList.toggle("active", open);
+  $("settingsBtn").setAttribute("aria-expanded", String(open));
+}
+$("settingsBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  setSettingsOpen($("settingsMenu").hidden);
+});
+$("settingsMenu").addEventListener("click", ev => ev.stopPropagation());
+document.addEventListener("click", () => {
+  if (!$("settingsMenu").hidden) setSettingsOpen(false);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && !$("settingsMenu").hidden) setSettingsOpen(false);
+});
+$("optShowTip").addEventListener("change", ev => setShowTip(ev.target.checked));
+$("tipDismiss").addEventListener("click", ev => {
+  ev.preventDefault();
+  ev.stopPropagation();
+  setShowTip(false);
 });
 
 const BASE = "models/";
@@ -1598,6 +1659,7 @@ function hideSplash(threadsCount) {
 // ---- Boot ----
 async function boot() {
   loadState();
+  loadTipPref();
   setTheme(getPreferredTheme());
   let savedLang = "en";
   try {

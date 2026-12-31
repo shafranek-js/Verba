@@ -62,7 +62,10 @@
       unlockMicsErr: "Microphone access denied: {msg}",
       vuMicTitle: "Microphone level",
 
-      tipLabel: "How call audio capture works:",
+      tipLabel: "How to capture call audio",
+      settingsTitle: "Settings",
+      optShowTip: "Show call audio tip",
+      tipDismissAria: "Hide tip",
       tipBody: "Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the \"Entire Screen\" tab (not \"Window\"), click your monitor, turn on \"Share system audio\" at the bottom, and click Share. For browser calls: select the call tab and keep \"Share tab audio\" checked.",
 
       ctxSummary: "Meeting context: topic, names, terms",
@@ -210,7 +213,10 @@
       unlockMicsErr: "Нет доступа к микрофону: {msg}",
       vuMicTitle: "Уровень микрофона",
 
-      tipLabel: "Как подключить звук звонка:",
+      tipLabel: "Как подключить звук звонка",
+      settingsTitle: "Настройки",
+      optShowTip: "Показывать совет по звуку",
+      tipDismissAria: "Скрыть совет",
       tipBody: "Наденьте наушники, чтобы микрофон не ловил эхо собеседников. После нажатия «Начать» браузер откроет окно выбора экрана (видео не записывается — браузеру это нужно только для доступа к звуку). Для десктопного Teams / Telegram / Zoom: перейдите на вкладку «Весь экран» (не «Окно»), кликните по монитору, внизу включите «Поделиться системным аудио» и нажмите «Поделиться». Для звонка в браузере: выберите вкладку звонка и галочку «Поделиться аудио вкладки».",
 
       ctxSummary: "Контекст митинга: тема, имена, термины",
@@ -358,7 +364,10 @@
       unlockMicsErr: "Přístup k mikrofonu odepřen: {msg}",
       vuMicTitle: "Úroveň mikrofonu",
 
-      tipLabel: "Jak připojit zvuk hovoru:",
+      tipLabel: "Jak připojit zvuk hovoru",
+      settingsTitle: "Nastavení",
+      optShowTip: "Zobrazit tip ke zvuku",
+      tipDismissAria: "Skrýt tip",
       tipBody: "Použijte sluchátka, aby mikrofon nechytal ozvěnu. Po kliknutí na Spustit otevře prohlížeč okno sdílení (video se nikdy nenahrává — prohlížeč to vyžaduje jen pro přístup ke zvuku). Pro desktopové Teams / Telegram / Zoom: přepněte na kartu „Celá obrazovka“ (ne „Okno“), klikněte na monitor, dole zapněte „Sdílet systémový zvuk“ a klikněte Sdílet. Pro webový hovor: vyberte kartu hovoru a „Sdílet zvuk karty“.",
 
       ctxSummary: "Kontext schůzky: téma, jména, pojmy",
