@@ -290,43 +290,72 @@ body {
 .dock-spacer { flex: 1 1 auto; }
 .dock-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-/* Source cards */
-.sources {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
-}
-@media (max-width: 720px) { .sources { grid-template-columns: 1fr; } }
-.card {
-  position: relative; min-width: 0;
+/* Compact single-row Call sources bar */
+.call-sources-bar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 9px 14px;
   background: var(--surface-elev);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 14px 16px;
-  display: flex; flex-direction: column; gap: 10px;
-  box-shadow: var(--highlight), var(--shadow-md);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  border-radius: 14px;
+  box-shadow: var(--highlight), var(--shadow-sm);
 }
-.card.meeting.streaming {
+.src-group {
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0; flex: 1 1 260px;
+  padding: 3px 6px; margin: -3px -6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: border-color 180ms ease, background 180ms ease, opacity 180ms ease;
+}
+.src-group.meeting.streaming {
+  background: color-mix(in srgb, var(--meet-bg) 55%, transparent);
   border-color: var(--meet-line);
-  box-shadow: 0 0 0 3px var(--meet-glow), var(--highlight), var(--shadow-md);
 }
-.card.mic.streaming {
+.src-group.mic.streaming {
+  background: color-mix(in srgb, var(--mic-bg) 55%, transparent);
   border-color: var(--mic-line);
-  box-shadow: 0 0 0 3px var(--mic-glow), var(--highlight), var(--shadow-md);
 }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.card-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.card-icon {
-  width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
-  display: grid; place-items: center;
-  border: 1px solid var(--line);
+.src-group.mic.muted .mic-chip,
+.src-group.mic.muted .vu-mini,
+.src-group.mic.muted .badge.mic { opacity: 0.45; }
+.src-sep {
+  width: 1px; height: 24px; background: var(--line-strong); flex: 0 0 auto;
 }
-.card-icon svg { width: 18px; height: 18px; }
-.card-icon.meeting { background: var(--meet-bg); color: var(--meet-fg); border-color: var(--meet-line); }
-.card-icon.mic { background: var(--mic-bg); color: var(--mic-fg); border-color: var(--mic-line); }
-.card-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.card-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.card-name { font-size: 14px; font-weight: 640; color: var(--text); }
-.card-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 740px) { .src-sep { display: none; } }
+.src-icon {
+  width: 26px; height: 26px; border-radius: 8px; flex: 0 0 auto;
+  display: grid; place-items: center; border: 1px solid var(--line);
+}
+.src-icon svg { width: 14px; height: 14px; display: block; }
+.src-icon.meeting { background: var(--meet-bg); color: var(--meet-fg); border-color: var(--meet-line); }
+.src-icon.mic { background: var(--mic-bg); color: var(--mic-fg); border-color: var(--mic-line); }
+.src-status {
+  font-size: 12.5px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; flex: 1 1 auto;
+}
+.src-group .mic-chip { flex: 1 1 auto; min-width: 0; max-width: 260px; }
+.src-group .vu-mini { margin-left: auto; }
+
+/* Export dropdown menu */
+.export-wrap { position: relative; display: inline-flex; }
+.dock-btn .chev-sm { width: 13px; height: 13px; margin-left: -2px; opacity: 0.65; }
+.export-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 176px; z-index: 50;
+  padding: 5px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  box-shadow: var(--highlight), var(--shadow-lg);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.export-item {
+  width: 100%; border: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 500; text-align: left;
+  padding: 7px 10px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  transition: background 120ms ease;
+}
+.export-item svg { width: 14px; height: 14px; color: var(--muted); flex: 0 0 auto; }
+.export-item:hover { background: var(--surface-2); }
 
 /* Custom pill toggle switch */
 .switch {

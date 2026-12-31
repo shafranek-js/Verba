@@ -186,18 +186,31 @@
         </svg>
         <span id="copyLabel" data-i18n="copyBtn">Copy</span>
       </button>
-      <button id="mdBtn" class="dock-btn" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        <span data-i18n="mdBtn">Export .md</span>
-      </button>
-      <button id="txtBtn" class="dock-btn" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-        </svg>
-        <span data-i18n="txtBtn">Export .txt</span>
-      </button>
+      <div class="export-wrap">
+        <button id="callExportBtn" class="dock-btn" disabled aria-expanded="false" aria-controls="callExportMenu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span data-i18n="exportBtn">Export</span>
+          <svg class="chev-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="callExportMenu" class="export-menu" hidden>
+          <button type="button" id="mdBtn" class="export-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span data-i18n="exportMdItem">Markdown (.md)</span>
+          </button>
+          <button type="button" id="txtBtn" class="export-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span data-i18n="exportTxtItem">Plain text (.txt)</span>
+          </button>
+        </div>
+      </div>
       <button id="clearBtn" class="dock-btn danger" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
@@ -207,67 +220,36 @@
     </div>
   </section>
 
-  <!-- Audio Source Cards -->
-  <section class="sources">
-    <div id="cardMeeting" class="card meeting">
-      <div class="card-head">
-        <div class="card-id">
-          <div class="card-icon meeting" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-            </svg>
-          </div>
-          <div class="card-titles">
-            <div class="card-title-row">
-              <span class="badge meeting" data-i18n="meetingBadge">Participants</span>
-              <span class="card-name" data-i18n="meetingTitle">Meeting Audio</span>
-            </div>
-          </div>
-        </div>
-        <div class="card-right">
-          <span id="langMeeting" class="badge lang" hidden>—</span>
-          <label class="switch" data-i18n-aria="toggleMeetingAria" aria-label="Toggle meeting audio">
-            <input type="checkbox" id="useMeeting" checked>
-          </label>
-        </div>
+  <!-- Compact Audio Sources Bar -->
+  <section class="call-sources-bar">
+    <div id="grpMeeting" class="src-group meeting">
+      <div class="src-icon meeting" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
       </div>
-
-      <div class="card-row">
-        <div id="meetStatus" class="card-sub" data-i18n="meetingSubIdle">Browser tab or system audio</div>
-        <button id="rejoinMeeting" class="mini-btn" hidden data-i18n="rejoinBtn">Reconnect</button>
-      </div>
-      <div class="vu" data-i18n-title="vuMeetingTitle" title="Meeting audio level"><i id="vuMeeting"></i></div>
+      <span class="badge meeting" data-i18n="meetingBadge">Participants</span>
+      <span id="meetStatus" class="src-status" data-i18n="meetingSubIdle">Browser tab or system audio</span>
+      <button id="rejoinMeeting" class="mini-btn" hidden data-i18n="rejoinBtn">Reconnect</button>
+      <span id="langMeeting" class="badge lang" hidden>—</span>
+      <div class="vu-mini" data-i18n-title="vuMeetingTitle" title="Meeting audio level"><i id="vuMeeting"></i></div>
     </div>
 
-    <div id="cardMic" class="card mic">
-      <div class="card-head">
-        <div class="card-id">
-          <div class="card-icon mic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
-            </svg>
-          </div>
-          <div class="card-titles">
-            <div class="card-title-row">
-              <span class="badge mic" data-i18n="micBadge">You</span>
-              <span class="card-name" data-i18n="micTitle">Your Microphone</span>
-            </div>
-          </div>
-        </div>
-        <div class="card-right">
-          <span id="langMic" class="badge lang" hidden>—</span>
-          <label class="switch" data-i18n-aria="toggleMicAria" aria-label="Toggle microphone">
-            <input type="checkbox" id="useMic" checked>
-          </label>
-        </div>
-      </div>
+    <div class="src-sep" aria-hidden="true"></div>
 
-      <div class="card-row">
-        <div id="micSummary" class="card-sub" data-i18n="micDefault">Default microphone</div>
-        <button type="button" id="changeMicCall" class="mini-btn" data-i18n="changeMicBtn">Change</button>
-      </div>
-      <div class="vu" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuMic"></i></div>
+    <div id="grpMic" class="src-group mic">
+      <label class="switch sm" data-i18n-aria="toggleMicAria" aria-label="Toggle microphone">
+        <input type="checkbox" id="useMic" checked>
+      </label>
+      <span class="badge mic" data-i18n="micBadge">You</span>
+      <button type="button" id="callMicChip" class="mic-chip" data-i18n-title="micSelectTitle" title="Select microphone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        </svg>
+        <span id="callMicLabel" data-i18n="micDefault">Default microphone</span>
+      </button>
+      <span id="langMic" class="badge lang" hidden>—</span>
+      <div class="vu-mini" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuMic"></i></div>
     </div>
   </section>
 
@@ -402,18 +384,31 @@
           </svg>
           <span id="dictCopyLabel" data-i18n="copyBtn">Copy</span>
         </button>
-        <button id="dictMdBtn" class="dock-btn" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span data-i18n="mdBtn">Export .md</span>
-        </button>
-        <button id="dictTxtBtn" class="dock-btn" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-          <span data-i18n="txtBtn">Export .txt</span>
-        </button>
+        <div class="export-wrap">
+          <button id="dictExportBtn" class="dock-btn" disabled aria-expanded="false" aria-controls="dictExportMenu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span data-i18n="exportBtn">Export</span>
+            <svg class="chev-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div id="dictExportMenu" class="export-menu" hidden>
+            <button type="button" id="dictMdBtn" class="export-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span data-i18n="exportMdItem">Markdown (.md)</span>
+            </button>
+            <button type="button" id="dictTxtBtn" class="export-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              <span data-i18n="exportTxtItem">Plain text (.txt)</span>
+            </button>
+          </div>
+        </div>
         <button id="dictClearBtn" class="dock-btn danger" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
@@ -891,16 +886,35 @@ function setSettingsOpen(open) {
   $("settingsBtn").classList.toggle("active", open);
   $("settingsBtn").setAttribute("aria-expanded", String(open));
 }
+function closeAllMenus() {
+  setSettingsOpen(false);
+  if ($("callExportMenu")) { $("callExportMenu").hidden = true; $("callExportBtn").setAttribute("aria-expanded", "false"); }
+  if ($("dictExportMenu")) { $("dictExportMenu").hidden = true; $("dictExportBtn").setAttribute("aria-expanded", "false"); }
+}
 $("settingsBtn").addEventListener("click", ev => {
   ev.stopPropagation();
-  setSettingsOpen($("settingsMenu").hidden);
+  const willOpen = $("settingsMenu").hidden;
+  closeAllMenus();
+  setSettingsOpen(willOpen);
 });
 $("settingsMenu").addEventListener("click", ev => ev.stopPropagation());
-document.addEventListener("click", () => {
-  if (!$("settingsMenu").hidden) setSettingsOpen(false);
-});
+for (const [btnId, menuId] of [["callExportBtn", "callExportMenu"], ["dictExportBtn", "dictExportMenu"]]) {
+  $(btnId).addEventListener("click", ev => {
+    ev.stopPropagation();
+    if ($(btnId).disabled) return;
+    const willOpen = $(menuId).hidden;
+    closeAllMenus();
+    $(menuId).hidden = !willOpen;
+    $(btnId).setAttribute("aria-expanded", String(willOpen));
+  });
+  $(menuId).addEventListener("click", ev => {
+    ev.stopPropagation();
+    if (ev.target.closest(".export-item")) closeAllMenus();
+  });
+}
+document.addEventListener("click", closeAllMenus);
 document.addEventListener("keydown", ev => {
-  if (ev.key === "Escape" && !$("settingsMenu").hidden) setSettingsOpen(false);
+  if (ev.key === "Escape") closeAllMenus();
 });
 $("optShowTip").addEventListener("change", ev => setShowTip(ev.target.checked));
 $("tipDismiss").addEventListener("click", ev => {
@@ -908,14 +922,17 @@ $("tipDismiss").addEventListener("click", ev => {
   ev.stopPropagation();
   setShowTip(false);
 });
-$("changeMicCall").addEventListener("click", ev => {
+$("callMicChip").addEventListener("click", ev => {
   ev.stopPropagation();
+  closeAllMenus();
   setSettingsOpen(true);
 });
 $("dictMicChip").addEventListener("click", ev => {
   ev.stopPropagation();
+  closeAllMenus();
   setSettingsOpen(true);
 });
+$("useMic").addEventListener("change", () => updateStreamingCards());
 
 const BASE = "models/";
 const WASM_BASE = "web/";
@@ -1101,8 +1118,9 @@ function newChannelState(ch) {
 const CH = { meeting: newChannelState("meeting"), mic: newChannelState("mic"), dict: newChannelState("dict") };
 
 function updateStreamingCards() {
-  $("cardMeeting").classList.toggle("streaming", CH.meeting.active);
-  $("cardMic").classList.toggle("streaming", CH.mic.active);
+  $("grpMeeting").classList.toggle("streaming", CH.meeting.active);
+  $("grpMic").classList.toggle("streaming", CH.mic.active);
+  $("grpMic").classList.toggle("muted", !$("useMic").checked);
   $("noteStage").classList.toggle("streaming", CH.dict.active);
 }
 
@@ -1366,8 +1384,8 @@ function wordsToText(ws) { return appendWords("", ws); }
 function updateActionButtons() {
   const has = entries.length > 0;
   $("copyBtn").disabled = !has;
-  $("mdBtn").disabled = !has;
-  $("txtBtn").disabled = !has;
+  $("callExportBtn").disabled = !has;
+  if (!has) { $("callExportMenu").hidden = true; $("callExportBtn").setAttribute("aria-expanded", "false"); }
   $("clearBtn").disabled = !has && !active;
 }
 function updateTranscriptStats() {
@@ -1840,7 +1858,7 @@ function updateMicSummary() {
   const txt = (sel && sel.selectedOptions && sel.selectedOptions[0])
     ? sel.selectedOptions[0].textContent
     : tr("micDefault");
-  if ($("micSummary")) $("micSummary").textContent = txt;
+  if ($("callMicLabel")) $("callMicLabel").textContent = txt;
   if ($("dictMicLabel")) $("dictMicLabel").textContent = txt;
 }
 
@@ -2184,9 +2202,8 @@ async function connectMicChannel() {
 }
 
 async function startMeeting() {
-  const wantMeeting = $("useMeeting").checked;
+  const wantMeeting = true;
   const wantMic = $("useMic").checked;
-  if (!wantMeeting && !wantMic) { setStatusKey("statusChooseSource", null, true); return; }
   $("toggle").disabled = true;
   const initLang = getInitialLang();
   const initMi = MODEL_BY_LANG[initLang];
@@ -2228,7 +2245,6 @@ async function startMeeting() {
     updateToggleVisual();
     updateStatePill();
     $("toggle").disabled = false;
-    $("useMeeting").disabled = true;
     $("useDiar").disabled = true;
     $("useMic").disabled = true;
     $("micSelect").disabled = true;
@@ -2254,7 +2270,6 @@ function stopMeeting() {
   worker?.postMessage({ type: "stop" });
   updateToggleVisual();
   updateStatePill();
-  $("useMeeting").disabled = false;
   $("useDiar").disabled = false;
   $("useMic").disabled = false;
   $("micSelect").disabled = false;
@@ -2349,8 +2364,8 @@ function updateDictStats() {
 function updateDictButtons() {
   const has = $("dictEditor").value.trim().length > 0;
   $("dictCopyBtn").disabled = !has;
-  $("dictMdBtn").disabled = !has;
-  $("dictTxtBtn").disabled = !has;
+  $("dictExportBtn").disabled = !has;
+  if (!has) { $("dictExportMenu").hidden = true; $("dictExportBtn").setAttribute("aria-expanded", "false"); }
   $("dictClearBtn").disabled = !has && !dictActive;
 }
 function updateDictToggleVisual() {

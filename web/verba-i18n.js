@@ -40,6 +40,9 @@
       copiedBtn: "Copied",
       mdBtn: "Export .md",
       txtBtn: "Export .txt",
+      exportBtn: "Export",
+      exportMdItem: "Markdown (.md)",
+      exportTxtItem: "Plain text (.txt)",
       clearBtn: "Clear",
 
       meetingBadge: "Participants",
@@ -197,6 +200,9 @@
       copiedBtn: "Скопировано",
       mdBtn: "Скачать .md",
       txtBtn: "Скачать .txt",
+      exportBtn: "Экспорт",
+      exportMdItem: "Markdown (.md)",
+      exportTxtItem: "Текст (.txt)",
       clearBtn: "Очистить",
 
       meetingBadge: "Собеседники",
@@ -354,6 +360,9 @@
       copiedBtn: "Zkopírováno",
       mdBtn: "Export .md",
       txtBtn: "Export .txt",
+      exportBtn: "Export",
+      exportMdItem: "Markdown (.md)",
+      exportTxtItem: "Prostý text (.txt)",
       clearBtn: "Vymazat",
 
       meetingBadge: "Účastníci",
