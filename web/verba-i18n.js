@@ -6,6 +6,7 @@
     en: {
       pageTitle: "Verba — Local Call Transcript",
       brandSub: "On-device call transcription in your browser — no audio leaves your device.",
+      brandTag: "Local · Private",
       stateLoading: "Loading…",
       stateReady: "Ready",
       stateReadyThreads: "Ready · {n} threads",
@@ -64,6 +65,11 @@
 
       tipLabel: "How to capture call audio",
       settingsTitle: "Settings",
+      settingsSecInterface: "Interface",
+      settingsSecAudio: "Audio & Speakers",
+      settingsMicLabel: "Microphone",
+      changeMicBtn: "Change",
+      themeToggleTitle: "Switch theme",
       optShowTip: "Show call audio tip",
       tipDismissAria: "Hide tip",
       tipBody: "Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the \"Entire Screen\" tab (not \"Window\"), click your monitor, turn on \"Share system audio\" at the bottom, and click Share. For browser calls: select the call tab and keep \"Share tab audio\" checked.",
@@ -157,6 +163,7 @@
     ru: {
       pageTitle: "Verba — локальный транскрипт звонков",
       brandSub: "Локальный транскрипт звонков прямо в браузере — аудио не покидает устройство.",
+      brandTag: "Локально · Приватно",
       stateLoading: "Загрузка…",
       stateReady: "Готово",
       stateReadyThreads: "Готово · {n} пот.",
@@ -215,6 +222,11 @@
 
       tipLabel: "Как подключить звук звонка",
       settingsTitle: "Настройки",
+      settingsSecInterface: "Интерфейс",
+      settingsSecAudio: "Аудио и спикеры",
+      settingsMicLabel: "Микрофон",
+      changeMicBtn: "Сменить",
+      themeToggleTitle: "Сменить тему",
       optShowTip: "Показывать совет по звуку",
       tipDismissAria: "Скрыть совет",
       tipBody: "Наденьте наушники, чтобы микрофон не ловил эхо собеседников. После нажатия «Начать» браузер откроет окно выбора экрана (видео не записывается — браузеру это нужно только для доступа к звуку). Для десктопного Teams / Telegram / Zoom: перейдите на вкладку «Весь экран» (не «Окно»), кликните по монитору, внизу включите «Поделиться системным аудио» и нажмите «Поделиться». Для звонка в браузере: выберите вкладку звонка и галочку «Поделиться аудио вкладки».",
@@ -308,6 +320,7 @@
     cs: {
       pageTitle: "Verba — lokální přepis hovorů",
       brandSub: "Lokální přepis hovorů přímo v prohlížeči — žádné audio neopouští zařízení.",
+      brandTag: "Lokálně · Soukromě",
       stateLoading: "Načítání…",
       stateReady: "Připraveno",
       stateReadyThreads: "Připraveno · {n} vláken",
@@ -366,6 +379,11 @@
 
       tipLabel: "Jak připojit zvuk hovoru",
       settingsTitle: "Nastavení",
+      settingsSecInterface: "Rozhraní",
+      settingsSecAudio: "Zvuk a mluvčí",
+      settingsMicLabel: "Mikrofon",
+      changeMicBtn: "Změnit",
+      themeToggleTitle: "Přepnout motiv",
       optShowTip: "Zobrazit tip ke zvuku",
       tipDismissAria: "Skrýt tip",
       tipBody: "Použijte sluchátka, aby mikrofon nechytal ozvěnu. Po kliknutí na Spustit otevře prohlížeč okno sdílení (video se nikdy nenahrává — prohlížeč to vyžaduje jen pro přístup ke zvuku). Pro desktopové Teams / Telegram / Zoom: přepněte na kartu „Celá obrazovka“ (ne „Okno“), klikněte na monitor, dole zapněte „Sdílet systémový zvuk“ a klikněte Sdílet. Pro webový hovor: vyberte kartu hovoru a „Sdílet zvuk karty“.",
