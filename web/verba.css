@@ -710,3 +710,128 @@ details.ctx[open] summary { border-bottom: 1px solid var(--line); }
   .dock { padding: 9px; gap: 8px; }
   .dock-btn { padding: 7px 10px; font-size: 12.5px; }
 }
+
+/* Mode Tabs (Call / Dictation) */
+.mode-tabs {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px; width: fit-content;
+  background: var(--surface-well);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-well);
+}
+.mode-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: inherit; font-size: 13.5px; font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 7px 16px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.mode-tab svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.mode-tab:hover:not(:disabled):not(.active) { color: var(--text); }
+.mode-tab.active {
+  background: var(--surface-elev);
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: var(--highlight), var(--shadow-sm);
+}
+[data-theme="dark"] .mode-tab.active {
+  background: #243044;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.mode-tab:disabled { opacity: 0.55; cursor: not-allowed; }
+.tab-panel { display: flex; flex-direction: column; gap: 14px; }
+.tab-panel[hidden] { display: none !important; }
+
+/* Dictation workspace */
+.file-label { cursor: pointer; position: relative; }
+.file-label.disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+.dict-mic-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 11px 15px;
+  background: var(--surface-elev);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--highlight), var(--shadow-sm);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.dict-mic-bar.streaming {
+  border-color: var(--mic-line);
+  box-shadow: 0 0 0 3px var(--mic-glow), var(--highlight), var(--shadow-md);
+}
+.dict-mic-bar select {
+  font: inherit; font-size: 13px; color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line);
+  border-radius: 9px; padding: 6px 10px;
+  min-width: 190px; max-width: 340px; flex: 1 1 200px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--shadow-well); outline: none;
+}
+.dict-mic-bar select:focus { border-color: var(--accent); }
+.dict-mic-bar select:disabled { opacity: 0.5; }
+.dict-mic-bar .vu { flex: 1 1 140px; min-width: 100px; }
+
+.note-stage {
+  position: relative;
+  background: var(--surface-elev);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--highlight), var(--shadow-lg);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.note-stage.drag-over {
+  border: 2px dashed var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow-lg);
+}
+.stage-head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#dictFileBar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--meet-bg);
+  font-size: 12.5px; color: var(--meet-fg);
+}
+#dictFileBar[hidden] { display: none !important; }
+#dictFileBar progress { flex: 1 1 auto; max-width: 260px; height: 7px; accent-color: var(--accent); }
+#dictLiveBox {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 10px 16px;
+  border-bottom: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  font-size: 14.5px; line-height: 1.5;
+}
+#dictLiveBox[hidden] { display: none !important; }
+#dictEditor {
+  width: 100%; min-height: 360px;
+  padding: 20px 22px;
+  border: 0; outline: none; resize: vertical;
+  background: transparent; color: var(--text);
+  font: 16px/1.72 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  unicode-bidi: plaintext;
+}
+#dictEditor::placeholder { color: var(--faint); }
+.drop-overlay {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--accent); font-size: 15px; font-weight: 600;
+  pointer-events: none;
+}
+.drop-overlay[hidden] { display: none !important; }
+.drop-overlay svg { width: 34px; height: 34px; }
+#dictStatus { color: var(--muted); font-size: 12.5px; min-height: 18px; }
+#dictStatus.err { color: var(--live); font-weight: 500; }
+#dictLid {
+  color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  background: var(--surface-well); border: 1px solid var(--line);
+  padding: 2px 8px; border-radius: 999px;
+}
