@@ -1,0 +1,14 @@
+{
+  "name": "verba",
+  "compatibility_date": "2026-12-31",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  }
+}

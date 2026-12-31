@@ -662,6 +662,54 @@ async function fetchModelFile(name) {
   if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
   return plain;
 }
+let chunkManifestPromise = null;
+function loadChunkManifest() {
+  if (!chunkManifestPromise) {
+    chunkManifestPromise = fetch(BASE + "chunks.json")
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+  }
+  return chunkManifestPromise;
+}
+async function fetchModelBytes(fileName, fallbackMb, onProgress) {
+  const manifest = await loadChunkManifest();
+  const key = manifest[fileName + ".gz"] ? (fileName + ".gz") : (manifest[fileName] ? fileName : null);
+  let packed;
+  if (key) {
+    const info = manifest[key];
+    const total = info.totalBytes || fallbackMb * 1e6;
+    const out = new Uint8Array(total);
+    let got = 0;
+    if (onProgress) onProgress(0, total);
+    for (const part of info.parts) {
+      const r = await fetch(BASE + part);
+      if (!r.ok) throw new Error(`${BASE + part}: ${r.status} ${r.statusText}`);
+      const rd = r.body.getReader();
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        if (got + value.length <= out.length) out.set(value, got);
+        got += value.length;
+        if (onProgress) onProgress(got, total);
+      }
+    }
+    packed = got === out.length ? out.buffer : out.slice(0, got).buffer;
+  } else {
+    const r = await fetchModelFile(BASE + fileName);
+    const total = +r.headers.get("content-length") || fallbackMb * 1e6;
+    const rd = r.body.getReader(), parts = [];
+    let got = 0;
+    if (onProgress) onProgress(0, total);
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      if (onProgress) onProgress(got, total);
+    }
+    packed = await new Blob(parts).arrayBuffer();
+  }
+  return gunzip(packed);
+}
 async function gunzip(buf) {
   const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
   if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
@@ -945,17 +993,8 @@ function ensureSpeakerEngine() {
       dl.innerHTML = `${esc(tr("statusDiarDownloading"))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     };
     try {
-      const r = await fetchModelFile(BASE + DIAR_MODEL_FILE);
-      const total = +r.headers.get("content-length") || DIAR_MODEL_MB * 1e6;
-      const rd = r.body.getReader(), parts = [];
-      let got = 0; show(0, total);
-      for (;;) {
-        const { done, value } = await rd.read();
-        if (done) break;
-        parts.push(value); got += value.length; show(got, total);
-      }
+      const modelBuf = await fetchModelBytes(DIAR_MODEL_FILE, DIAR_MODEL_MB, show);
       dl.textContent = tr("statusDiarInit");
-      const modelBuf = await gunzip(await new Blob(parts).arrayBuffer());
 
       spkWorker = new Worker("web/speaker-worker.js");
       await new Promise((resolve, reject) => {
@@ -1278,13 +1317,8 @@ function ensureModel(i) {
       dl.innerHTML = `${esc(tr("statusDownloadingModel", { name: M.name }))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     };
     try {
-      const r = await fetchModelFile(BASE + M.file);
-      const total = +r.headers.get("content-length") || M.mb * 1e6;
-      const rd = r.body.getReader(), parts = [];
-      let got = 0; show(0, total);
-      for (;;) { const { done: fin, value } = await rd.read(); if (fin) break; parts.push(value); got += value.length; show(got, total); }
+      const buf = await fetchModelBytes(M.file, M.mb, show);
       dl.textContent = tr("statusUnpackingModel", { name: M.name });
-      const buf = await gunzip(await new Blob(parts).arrayBuffer());
       worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
     } catch (err) {
       delete loadingModels[M.file];
