@@ -59,8 +59,8 @@
       micFallbackLabel: "Microphone ({id})",
       vuMicTitle: "Microphone level",
 
-      tipLabel: "Tip:",
-      tipBody: "Wear headphones so your mic doesn't pick up speaker audio. For desktop Teams/Zoom/Telegram, pick \"Entire Screen\" and check \"Share system audio\". For browser calls, pick the call tab and check \"Share tab audio\".",
+      tipLabel: "How call audio capture works:",
+      tipBody: "Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the \"Entire Screen\" tab (not \"Window\"), click your monitor, turn on \"Share system audio\" at the bottom, and click Share. For browser calls: select the call tab and keep \"Share tab audio\" checked.",
 
       ctxSummary: "Meeting context: topic, names, terms",
       ctxTitleLabel: "Meeting title (used in .md export header and model hints)",
@@ -86,8 +86,8 @@
       emptySub: "Your live transcript will appear here with timestamps, speaker separation, and automatic browser draft saving.",
       emptyStep1Title: "1. Use headphones",
       emptyStep1Desc: "Prevents your mic from echoing remote speakers.",
-      emptyStep2Title: "2. Share call audio",
-      emptyStep2Desc: "Pick your call tab or Entire Screen + Share system audio.",
+      emptyStep2Title: "2. Allow audio in the popup",
+      emptyStep2Desc: "Desktop apps: \"Entire Screen\" tab + \"Share system audio\" at bottom. Browser calls: pick the call tab + \"Share tab audio\".",
       emptyStep3Title: "3. Click to rename",
       emptyStep3Desc: "Rename Speaker 1, 2… once and every turn updates.",
 
@@ -111,7 +111,7 @@
       statusRejoined: "Meeting audio reconnected.",
       statusRejoinErr: "Could not reconnect: {msg}",
       statusDisplayEnded: "Screen/tab share ended. Click \"Reconnect\" to restore remote audio.",
-      statusDisplayNoAudio: "No audio track shared. Check \"Share system audio\" or \"Share tab audio\".",
+      statusDisplayNoAudio: "No audio track was shared. In the browser popup, pick \"Entire Screen\" (not \"Window\") + \"Share system audio\" for desktop apps, or pick a browser tab + \"Share tab audio\".",
       statusMicSilent: "Microphone appears silent — check that it is not muted and the right input is selected.",
       statusCopyErr: "Could not copy: {msg}",
       statusEngineErr: "Engine error: {msg}",
@@ -204,8 +204,8 @@
       micFallbackLabel: "Микрофон ({id})",
       vuMicTitle: "Уровень микрофона",
 
-      tipLabel: "Совет:",
-      tipBody: "Наденьте наушники, чтобы микрофон не ловил звук собеседников. Для десктопного Teams/Zoom/Telegram выберите «Весь экран» и отметьте «Поделиться системным аудио». Для звонков в браузере выберите вкладку и «Поделиться аудио вкладки».",
+      tipLabel: "Как подключить звук звонка:",
+      tipBody: "Наденьте наушники, чтобы микрофон не ловил эхо собеседников. После нажатия «Начать» браузер откроет окно выбора экрана (видео не записывается — браузеру это нужно только для доступа к звуку). Для десктопного Teams / Telegram / Zoom: перейдите на вкладку «Весь экран» (не «Окно»), кликните по монитору, внизу включите «Поделиться системным аудио» и нажмите «Поделиться». Для звонка в браузере: выберите вкладку звонка и галочку «Поделиться аудио вкладки».",
 
       ctxSummary: "Контекст митинга: тема, имена, термины",
       ctxTitleLabel: "Название встречи (заголовок .md и подсказка)",
@@ -231,8 +231,8 @@
       emptySub: "Здесь появится транскрипт митинга с разделением голосов, таймкодами и автосохранением в браузере.",
       emptyStep1Title: "1. Наденьте наушники",
       emptyStep1Desc: "Чтобы микрофон не дублировал голос собеседников.",
-      emptyStep2Title: "2. Дайте доступ к аудио",
-      emptyStep2Desc: "Выберите вкладку звонка или «Весь экран» + системное аудио.",
+      emptyStep2Title: "2. Выберите звук в окне браузера",
+      emptyStep2Desc: "Десктоп (Teams/Telegram): вкладка «Весь экран» (не «Окно») + внизу «Системное аудио». В браузере: вкладка звонка + «Аудио вкладки».",
       emptyStep3Title: "3. Подпишите имена",
       emptyStep3Desc: "Клик по «Собеседник 1, 2…» обновит все реплики сразу.",
 
@@ -256,7 +256,7 @@
       statusRejoined: "Звук митинга переподключён.",
       statusRejoinErr: "Не удалось переподключить: {msg}",
       statusDisplayEnded: "Показ экрана/вкладки остановился. Нажмите «Переподключить», чтобы вернуть звук собеседников.",
-      statusDisplayNoAudio: "Не выбран источник аудио. Отметьте «Поделиться системным аудио» или «Поделиться аудио вкладки».",
+      statusDisplayNoAudio: "Вы не включили передачу звука. В окне браузера выберите «Весь экран» (не «Окно») + внизу «Поделиться системным аудио» для десктопных программ, либо вкладку + «Поделиться аудио вкладки».",
       statusMicSilent: "Микрофон почти не передаёт звук — проверьте, что он не выключен и выбран нужный вход.",
       statusCopyErr: "Не удалось скопировать: {msg}",
       statusEngineErr: "Ошибка движка: {msg}",
@@ -349,8 +349,8 @@
       micFallbackLabel: "Mikrofon ({id})",
       vuMicTitle: "Úroveň mikrofonu",
 
-      tipLabel: "Tip:",
-      tipBody: "Použijte sluchátka, aby mikrofon nechytal zvuk ostatních. Pro desktopové Teams/Zoom/Telegram vyberte „Celá obrazovka“ a zaškrtněte „Sdílet systémový zvuk“. Pro webový hovor vyberte kartu a „Sdílet zvuk karty“.",
+      tipLabel: "Jak připojit zvuk hovoru:",
+      tipBody: "Použijte sluchátka, aby mikrofon nechytal ozvěnu. Po kliknutí na Spustit otevře prohlížeč okno sdílení (video se nikdy nenahrává — prohlížeč to vyžaduje jen pro přístup ke zvuku). Pro desktopové Teams / Telegram / Zoom: přepněte na kartu „Celá obrazovka“ (ne „Okno“), klikněte na monitor, dole zapněte „Sdílet systémový zvuk“ a klikněte Sdílet. Pro webový hovor: vyberte kartu hovoru a „Sdílet zvuk karty“.",
 
       ctxSummary: "Kontext schůzky: téma, jména, pojmy",
       ctxTitleLabel: "Název schůzky (pro hlavičku .md a nápovědu modelu)",
@@ -376,8 +376,8 @@
       emptySub: "Zde se objeví živý přepis schůzky s rozlišením mluvčích, časovými značkami a automatickým ukládáním v prohlížeči.",
       emptyStep1Title: "1. Nasaďte sluchátka",
       emptyStep1Desc: "Zabrání ozvěně ostatních účastníků v mikrofonu.",
-      emptyStep2Title: "2. Nasdílejte zvuk hovoru",
-      emptyStep2Desc: "Vyberte kartu hovoru nebo Celou obrazovku + zvuk.",
+      emptyStep2Title: "2. Povolte zvuk v okně prohlížeče",
+      emptyStep2Desc: "Desktop (Teams/Telegram): karta „Celá obrazovka“ (ne „Okno“) + dole „Systémový zvuk“. V prohlížeči: karta hovoru + „Zvuk karty“.",
       emptyStep3Title: "3. Přejmenujte mluvčí",
       emptyStep3Desc: "Klik na „Mluvčí 1, 2…“ aktualizuje všechny promluvy.",
 
@@ -401,7 +401,7 @@
       statusRejoined: "Zvuk schůzky znovu připojen.",
       statusRejoinErr: "Nelze znovu připojit: {msg}",
       statusDisplayEnded: "Sdílení obrazovky/karty skončilo. Klikněte na „Znovu připojit“.",
-      statusDisplayNoAudio: "Nebyl vybrán zvukový kanál. Zaškrtněte „Sdílet systémový zvuk“ nebo „Sdílet zvuk karty“.",
+      statusDisplayNoAudio: "Nebyl sdílen žádný zvuk. V okně prohlížeče vyberte „Celá obrazovka“ (ne „Okno“) + dole „Sdílet systémový zvuk“ pro desktopové aplikace, nebo kartu + „Sdílet zvuk karty“.",
       statusMicSilent: "Mikrofon téměř nepřenáší zvuk — zkontrolujte ztlumení a vybraný vstup.",
       statusCopyErr: "Nelze zkopírovat: {msg}",
       statusEngineErr: "Chyba enginu: {msg}",
