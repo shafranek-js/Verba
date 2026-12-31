@@ -483,33 +483,35 @@ body {
 .settings-mic-row .mini-btn { flex: 0 0 auto; white-space: nowrap; }
 
 /* Collapsible & dismissible tip card */
-details.tip-card {
+.tip-card {
+  position: relative;
   background: var(--tip-bg);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--highlight), var(--shadow-sm);
 }
-details.tip-card summary {
+.tip-details summary {
   list-style: none;
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px 8px 13px;
+  padding: 8px 38px 8px 13px;
   cursor: pointer; font-size: 12.5px; font-weight: 560; color: var(--text-soft);
   user-select: none;
 }
-details.tip-card summary::-webkit-details-marker { display: none; }
-details.tip-card summary svg.lead { width: 15px; height: 15px; flex: 0 0 auto; color: var(--accent); }
-details.tip-card summary svg.chev {
+.tip-details summary::-webkit-details-marker { display: none; }
+.tip-details summary svg.lead { width: 15px; height: 15px; flex: 0 0 auto; color: var(--accent); }
+.tip-details summary svg.chev {
   width: 15px; height: 15px; flex: 0 0 auto; color: var(--muted); margin-left: auto;
   transition: transform 180ms ease;
 }
-details.tip-card[open] summary svg.chev { transform: rotate(180deg); }
+.tip-details[open] summary svg.chev { transform: rotate(180deg); }
 .tip-close {
+  position: absolute; top: 6px; right: 8px;
   width: 24px; height: 24px; border-radius: 7px; border: 0;
   background: transparent; color: var(--faint);
   font: 17px/1 system-ui, sans-serif;
   display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; flex: 0 0 auto; padding: 0; margin-left: 2px;
+  cursor: pointer; padding: 0;
   transition: background 140ms ease, color 140ms ease;
 }
 .tip-close:hover { background: var(--surface-2); color: var(--text); }

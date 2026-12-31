@@ -254,19 +254,21 @@
   </section>
 
   <!-- Collapsible & Dismissible Call Audio Tip -->
-  <details id="tipCard" class="tip-card">
-    <summary>
-      <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-      </svg>
-      <span data-i18n="tipLabel">How to capture call audio</span>
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-      <button type="button" id="tipDismiss" class="tip-close" data-i18n-title="tipDismissAria" data-i18n-aria="tipDismissAria" title="Hide tip" aria-label="Hide tip">×</button>
-    </summary>
-    <div class="tip-body" data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</div>
-  </details>
+  <div id="tipCard" class="tip-card">
+    <details class="tip-details">
+      <summary>
+        <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span data-i18n="tipLabel">How to capture call audio</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </summary>
+      <div class="tip-body" data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</div>
+    </details>
+    <button type="button" id="tipDismiss" class="tip-close" data-i18n-title="tipDismissAria" data-i18n-aria="tipDismissAria" title="Hide tip" aria-label="Hide tip">×</button>
+  </div>
 
   <!-- Context Biasing -->
   <details class="ctx">
