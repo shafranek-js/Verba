@@ -1,0 +1,1863 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verba — Local Call Transcript</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fde'/%3E%3Cpath d='M8.5 10.5L16 22.5L23.5 10.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='14.75' y='8.5' width='2.5' height='5' rx='1.25' fill='%23fff' opacity='.85'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="web/verba-splash.jpg">
+<script>
+(function () {
+  try {
+    var savedTheme = localStorage.getItem("verba.theme");
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = (savedTheme === "light" || savedTheme === "dark")
+      ? savedTheme
+      : (prefersDark ? "dark" : "light");
+    var savedLang = localStorage.getItem("verba.uiLang");
+    document.documentElement.lang = (savedLang === "en" || savedLang === "ru" || savedLang === "cs") ? savedLang : "en";
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="web/verba.css">
+<script src="web/verba-i18n.js"></script>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splash" role="status" aria-live="polite">
+  <div class="splash-card">
+    <div class="splash-art-wrap">
+      <img class="splash-art" src="web/verba-splash.jpg" alt="Verba">
+    </div>
+    <div class="splash-brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <path d="M8.5 10.5L16 22.5L23.5 10.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="14.6" y="8" width="2.8" height="5.5" rx="1.4" fill="#fff" opacity=".88"/>
+        </svg>
+      </div>
+      <span class="splash-name">Verba</span>
+    </div>
+    <div class="splash-sub" data-i18n="splashSub">On-device call transcription in your browser</div>
+    <div class="splash-loader">
+      <div class="splash-track"><div id="splashBar" class="splash-bar"></div></div>
+      <div class="splash-meta">
+        <span class="splash-msg-wrap">
+          <span id="splashSpin" class="splash-spin" aria-hidden="true"></span>
+          <span id="splashMsg" class="splash-msg" data-i18n="splashInit">Initializing WebAssembly…</span>
+        </span>
+        <span id="splashPct" class="splash-pct">10%</span>
+      </div>
+    </div>
+    <button id="splashRetry" class="splash-retry" hidden onclick="location.reload()" data-i18n="splashRetry">Retry</button>
+  </div>
+</div>
+
+<!-- Sticky Frosted Top Bar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <path d="M8.5 10.5L16 22.5L23.5 10.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="14.6" y="8" width="2.8" height="5.5" rx="1.4" fill="#fff" opacity=".88"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Verba</h1>
+        <div class="brand-sub" data-i18n="brandSub">On-device call transcription in your browser — no audio leaves your device.</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span id="statePill" class="pill"><span class="dot"></span><span id="stateText" data-i18n="stateLoading">Loading…</span></span>
+      <span id="timer" class="pill" hidden>00:00:00</span>
+
+      <div id="uiLangSwitch" class="seg" role="group" data-i18n-title="uiLangLabel" title="Interface language">
+        <button type="button" data-ui-lang="en">EN</button>
+        <button type="button" data-ui-lang="ru">RU</button>
+        <button type="button" data-ui-lang="cs">CS</button>
+      </div>
+
+      <div id="themeSwitch" class="seg" role="group" data-i18n-aria="themeGroupAria" aria-label="Color theme">
+        <button type="button" data-theme-btn="light" data-i18n-title="themeLight" data-i18n-aria="themeLight" title="Light theme" aria-label="Light theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <button type="button" data-theme-btn="dark" data-i18n-title="themeDark" data-i18n-aria="themeDark" title="Dark theme" aria-label="Dark theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- Command Dock -->
+  <section class="dock">
+    <button id="toggle" class="dock-btn primary" disabled>
+      <svg id="toggleIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="12" r="6"/>
+      </svg>
+      <span id="toggleLabel" data-i18n="startBtn">Start transcribing</span>
+    </button>
+
+    <div class="lang-select-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      <select id="langMode" disabled data-i18n-title="recLangTitle" title="Recognition language (can be changed mid-call)">
+        <option value="auto" data-i18n="autoLang">Auto (CS / EN / RU)</option>
+        <option value="cs">Čeština (cs)</option>
+        <option value="en">English (en)</option>
+        <option value="ru">Русский (ru)</option>
+        <option value="uk">Українська (uk)</option>
+        <option value="pl">Polski (pl)</option>
+        <option value="sk">Slovenčina (sk)</option>
+      </select>
+    </div>
+
+    <span class="dock-spacer"></span>
+
+    <div class="dock-actions">
+      <button id="copyBtn" class="dock-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="copyLabel" data-i18n="copyBtn">Copy</span>
+      </button>
+      <button id="mdBtn" class="dock-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span data-i18n="mdBtn">Export .md</span>
+      </button>
+      <button id="txtBtn" class="dock-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <span data-i18n="txtBtn">Export .txt</span>
+      </button>
+      <button id="clearBtn" class="dock-btn danger" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+        <span data-i18n="clearBtn">Clear</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Audio Source Cards -->
+  <section class="sources">
+    <div id="cardMeeting" class="card meeting">
+      <div class="card-head">
+        <div class="card-id">
+          <div class="card-icon meeting" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+          </div>
+          <div class="card-titles">
+            <div class="card-title-row">
+              <span class="badge meeting" data-i18n="meetingBadge">Participants</span>
+              <span class="card-name" data-i18n="meetingTitle">Meeting Audio</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-right">
+          <span id="langMeeting" class="badge lang" hidden>—</span>
+          <label class="switch" data-i18n-aria="toggleMeetingAria" aria-label="Toggle meeting audio">
+            <input type="checkbox" id="useMeeting" checked>
+          </label>
+        </div>
+      </div>
+
+      <div class="card-row">
+        <div id="meetStatus" class="card-sub" data-i18n="meetingSubIdle">Browser tab or system audio</div>
+        <button id="rejoinMeeting" class="mini-btn" hidden data-i18n="rejoinBtn">Reconnect</button>
+      </div>
+      <div class="vu" data-i18n-title="vuMeetingTitle" title="Meeting audio level"><i id="vuMeeting"></i></div>
+
+      <label class="card-opt" data-i18n-title="diarTooltip" title="Local WeSpeaker ResNet34-LM (~23.5 MB) separates participants by voice">
+        <span class="switch sm"><input type="checkbox" id="useDiar" checked></span>
+        <span data-i18n="diarToggle">Identify speakers (Speaker 1, 2…)</span>
+      </label>
+    </div>
+
+    <div id="cardMic" class="card mic">
+      <div class="card-head">
+        <div class="card-id">
+          <div class="card-icon mic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </div>
+          <div class="card-titles">
+            <div class="card-title-row">
+              <span class="badge mic" data-i18n="micBadge">You</span>
+              <span class="card-name" data-i18n="micTitle">Your Microphone</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-right">
+          <span id="langMic" class="badge lang" hidden>—</span>
+          <label class="switch" data-i18n-aria="toggleMicAria" aria-label="Toggle microphone">
+            <input type="checkbox" id="useMic" checked>
+          </label>
+        </div>
+      </div>
+
+      <div class="card-row">
+        <select id="micSelect" data-i18n-title="micSelectTitle" title="Select microphone">
+          <option value="" data-i18n="micDefault">Default microphone</option>
+        </select>
+      </div>
+      <div class="vu" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuMic"></i></div>
+    </div>
+  </section>
+
+  <!-- Helpful Tip -->
+  <div class="tip-banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+    </svg>
+    <div><strong data-i18n="tipLabel">Tip:</strong> <span data-i18n="tipBody">Wear headphones so your mic doesn't pick up speaker audio. For desktop Teams/Zoom/Telegram, pick "Entire Screen" and check "Share system audio". For browser calls, pick the call tab and check "Share tab audio".</span></div>
+  </div>
+
+  <!-- Context Biasing -->
+  <details class="ctx">
+    <summary>
+      <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+      <span data-i18n="ctxSummary">Meeting context: topic, names, terms</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </summary>
+    <div class="ctx-grid">
+      <label>
+        <span data-i18n="ctxTitleLabel">Meeting title (used in .md export header and model hints)</span>
+        <input type="text" id="ctxTitle" data-i18n-placeholder="ctxTitlePh" placeholder="e.g., Weekly Sync — Product Roadmap">
+      </label>
+      <label>
+        <span data-i18n="ctxTermsLabel">Participant names, projects, acronyms, and domain terms</span>
+        <textarea id="ctxTerms" data-i18n-placeholder="ctxTermsPh" placeholder="e.g., Pavel, Jana, Novák, Kubernetes, JIRA-412, Sprint Review, Verba"></textarea>
+      </label>
+      <div class="ctx-note" data-i18n="ctxNote">Hints apply when sessions start or switch languages; common words are filtered out automatically.</div>
+    </div>
+  </details>
+
+  <div id="dl" hidden></div>
+  <div class="meta-row">
+    <div id="status" data-i18n="stateLoading">Loading…</div>
+    <div id="lid" hidden></div>
+  </div>
+  <div id="speakersBar" hidden></div>
+
+  <!-- Transcript Stage -->
+  <section class="transcript-stage">
+    <div class="stage-head">
+      <div class="stage-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span data-i18n="transcriptHeading">Transcript</span>
+      </div>
+      <div id="transcriptCount" class="stage-stats"></div>
+    </div>
+
+    <div id="transcript">
+      <div id="emptyState">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/>
+          </svg>
+        </div>
+        <h2 class="empty-title" data-i18n="emptyTitle">Ready when you are</h2>
+        <p class="empty-sub" data-i18n="emptySub">Your live transcript will appear here with timestamps, speaker separation, and automatic browser draft saving.</p>
+        <div class="empty-steps">
+          <div class="step-card">
+            <strong data-i18n="emptyStep1Title">1. Use headphones</strong>
+            <span data-i18n="emptyStep1Desc">Prevents your mic from echoing remote speakers.</span>
+          </div>
+          <div class="step-card">
+            <strong data-i18n="emptyStep2Title">2. Share call audio</strong>
+            <span data-i18n="emptyStep2Desc">Pick your call tab or Entire Screen + Share system audio.</span>
+          </div>
+          <div class="step-card">
+            <strong data-i18n="emptyStep3Title">3. Click to rename</strong>
+            <span data-i18n="emptyStep3Desc">Rename Speaker 1, 2… once and every turn updates.</span>
+          </div>
+        </div>
+      </div>
+      <div id="entriesEl"></div>
+      <div id="liveBox" hidden></div>
+    </div>
+
+    <button id="jumpBottom" hidden data-i18n="jumpBottom">↓ Latest</button>
+  </section>
+</main>
+
+<script id="threads-src" type="text/plain">
+// Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
+let MEM, H = 0, ctl, runTask;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+const SPIN = 2000;
+function parallel_for(n, task, ctx) {
+  ctl[1] = n; ctl[4] = task; ctl[5] = ctx; Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+  Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+  for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+  for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+}
+async function instantiate(m, name) {
+  const now = () => performance.now() / 1000;
+  if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    const helpers = [];
+    let src, timeout;
+    try {
+      MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+      ctl = new Int32Array(new SharedArrayBuffer(64));
+      const mod = new WebAssembly.Module(m.mt);
+      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+      runTask = ex[name + "_web_task"];
+      if (!runTask) throw new Error("not a threaded build");
+      const STACK = 1 << 20, alloc = ex[name + "_alloc"];
+      src = URL.createObjectURL(new Blob([m.helper], { type: "text/javascript" }));
+      await new Promise((resolve, reject) => {
+        let up = 0;
+        timeout = setTimeout(() => reject(new Error("helper startup timed out")), 10000);
+        for (let k = 1; k < m.threads; k++) {
+          const w = new Worker(src);
+          helpers.push(w);
+          w.onerror = w.onmessageerror = e => { e.preventDefault(); reject(e); };
+          w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+          w.postMessage({ mod, name, memory: MEM, ctl, top: alloc(STACK) + STACK, tls: alloc(ex.__tls_size.value), spin: SPIN });
+        }
+      });
+      H = helpers.length;
+      for (const w of helpers) w.onerror = w.onmessageerror = w.onmessage = null;
+      return ex;
+    } catch (err) {
+      helpers.forEach(w => w.terminate());
+      runTask = null;
+      console.warn(name + ": using one thread", err);
+    } finally {
+      clearTimeout(timeout);
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = ex.memory;
+  return ex;
+}
+</script>
+
+<script id="worker-src" type="text/plain">
+// Multi-session recognition worker: shares loaded tinyasr_models across channels ("meeting" and "mic").
+// Intentionally does NOT load tinypar.tpar so tinyasr_session keeps bounded O(1) memory on long meetings
+// and never emits a full-history "replace" event at finish().
+let x = null;
+const models = {};    // file -> tinyasr_models pointer
+const sessions = {};  // ch -> tinyasr_session pointer
+const BEAM = 1;       // greedy full-context pass (fast in WASM)
+let vad = null;
+
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
+function free([p, n]) { x.tinyasr_dealloc(p, n); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+
+function load(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  mem()[err] = 0;
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load " + file);
+  if (H) x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
+  models[file] = m;
+}
+
+function createSession(file, lang, ctxTitle, ctxTerms) {
+  const mod = models[file];
+  if (!mod) throw new Error("model not loaded: " + file);
+  const l = cstr(lang || ""), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const s = x.tinyasr_session_new(mod, l[0], x.tinyasr_clock(), BEAM, 0, err, 512);
+  const e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!s) throw new Error(e || "could not start session for " + lang);
+  const title = (ctxTitle || "").trim();
+  const terms = (ctxTerms || "").trim();
+  if ((title || terms) && typeof x.tinyasr_session_set_context === "function") {
+    const tp = title ? cstr(title) : null;
+    const dp = terms ? cstr(terms) : null;
+    x.tinyasr_session_set_context(s, tp ? tp[0] : 0, dp ? dp[0] : 0, 0, 1.5);
+    if (tp) free(tp);
+    if (dp) free(dp);
+  }
+  return s;
+}
+
+function finishChannel(ch, emit = true) {
+  const s = sessions[ch];
+  if (!s) return;
+  delete sessions[ch];
+  const raw = str(x.tinyasr_session_finish(s));
+  x.tinyasr_session_free(s);
+  if (emit && raw) {
+    const ev = JSON.parse(raw);
+    if (ev.length) postMessage({ type: "events", ch, ev });
+  }
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      x = await instantiate(m, "tinyasr");
+      postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      load(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file, ms: performance.now() - t });
+    } else if (m.type === "start") {
+      finishChannel(m.ch, m.finishPrev !== false);
+      sessions[m.ch] = createSession(m.file, m.lang, m.ctxTitle, m.ctxTerms);
+      postMessage({ type: "started", ch: m.ch, file: m.file, lang: m.lang });
+    } else if (m.type === "replay") {
+      const old = sessions[m.ch];
+      if (old) { delete sessions[m.ch]; x.tinyasr_session_free(old); }
+      const s = createSession(m.file, m.lang, m.ctxTitle, m.ctxTerms);
+      sessions[m.ch] = s;
+      const outEv = [];
+      for (const c of m.chunks || []) {
+        const raw = str(withPcm(c, p => x.tinyasr_session_push(s, p, c.length)));
+        if (raw) outEv.push(...JSON.parse(raw));
+      }
+      postMessage({ type: "events", ch: m.ch, reset: true, ev: outEv });
+      postMessage({ type: "started", ch: m.ch, file: m.file, lang: m.lang });
+    } else if (m.type === "audio") {
+      const s = sessions[m.ch];
+      if (!s) return;
+      const raw = str(withPcm(m.x, p => x.tinyasr_session_push(s, p, m.x.length)));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.length) postMessage({ type: "events", ch: m.ch, ev: parsed });
+      }
+    } else if (m.type === "stop") {
+      if (m.ch) {
+        finishChannel(m.ch, true);
+      } else {
+        for (const ch of Object.keys(sessions)) finishChannel(ch, true);
+        postMessage({ type: "stopped" });
+      }
+    }
+  } catch (err) {
+    postMessage({ type: "error", text: String(err && err.stack || err) });
+  }
+};
+</script>
+
+<script id="helper-src" type="text/plain">
+onmessage = ev => {
+  const w = ev.data;
+  const e = new WebAssembly.Instance(w.mod, { env: { memory: w.memory, now: () => performance.now() / 1000, parallel_for: () => { throw new Error("nested parallel step"); } } }).exports;
+  e.__stack_pointer.value = w.top; e.__wasm_init_tls(w.tls);
+  postMessage("up");
+  const ctl = w.ctl, runTask = e[w.name + "_web_task"]; let seen = 0;
+  for (;;) {
+    for (let k = 0; Atomics.load(ctl, 0) === seen; k++) if (k > w.spin) Atomics.wait(ctl, 0, seen);
+    seen = Atomics.load(ctl, 0);
+    const n = ctl[1], task = ctl[4], ctx = ctl[5];
+    for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+    Atomics.add(ctl, 3, 1); Atomics.notify(ctl, 3);
+  }
+};
+</script>
+
+<script id="lid-src" type="text/plain">
+// tinylid (spoken language ID) worker
+let ex, h, n;
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      ex = await instantiate(m, "tinyasr");
+      const b = new Uint8Array(m.model), p = ex.tinylid_alloc(b.length);
+      mem().set(b, p);
+      h = ex.tinylid_load(p, b.length); ex.tinylid_dealloc(p, b.length);
+      if (H) ex.tinylid_set_parallel_for(h, ex.tinyasr_web_parallel_for(), 0, H + 1);
+      n = ex.tinylid_num_languages(h);
+      const langs = [];
+      for (let i = 0; i < n; i++) langs.push(str(ex.tinylid_language(h, i)));
+      postMessage({ type: "ready", langs, threads: H + 1 });
+    } else if (m.type === "predict") {
+      if (!h) { postMessage({ type: "probs", id: m.id, probs: null }); return; }
+      const a = ex.tinylid_alloc(m.x.length * 4), o = ex.tinylid_alloc(n * 4);
+      new Float32Array(MEM.buffer, a, m.x.length).set(m.x);
+      const predict = H ? ex.tinylid_predict_parallel : ex.tinylid_predict;
+      const rc = predict(h, a, m.x.length, 16000, 0, o);
+      const probs = new Float32Array(MEM.buffer, o, n).slice();
+      ex.tinylid_dealloc(a, m.x.length * 4); ex.tinylid_dealloc(o, n * 4);
+      postMessage({ type: "probs", id: m.id, probs: rc === 0 ? probs : null });
+    }
+  } catch (err) {
+    postMessage({ type: "probs", id: m.id, probs: null });
+  }
+};
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- i18n & Theme ----
+let uiLang = "en";
+const tr = (key, vars) => window.VERBA_I18N.t(uiLang, key, vars);
+let statusState = { key: "stateLoading", vars: null, isErr: false, raw: null };
+
+function setStatusKey(key, vars = null, isErr = false) {
+  statusState = { key, vars, isErr, raw: null };
+  $("status").textContent = tr(key, vars);
+  $("status").classList.toggle("err", isErr);
+}
+function setStatusRaw(msg, isErr = false) {
+  statusState = { key: null, vars: null, isErr, raw: msg };
+  $("status").textContent = msg;
+  $("status").classList.toggle("err", isErr);
+}
+
+function getPreferredTheme() {
+  try {
+    const saved = localStorage.getItem("verba.theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function setTheme(theme) {
+  const next = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("verba.theme", next); } catch {}
+  document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.themeBtn === next);
+  });
+}
+
+let workerThreads = 1;
+let meetStatusMode = { kind: "idle", label: "" };
+function updateStatePill() {
+  const pill = $("statePill"), txt = $("stateText");
+  if (active) {
+    pill.classList.add("live");
+    txt.textContent = tr("stateRecording");
+  } else if (ready) {
+    pill.classList.remove("live");
+    pill.classList.add("ready");
+    txt.textContent = workerThreads > 1 ? tr("stateReadyThreads", { n: workerThreads }) : tr("stateReadySingle");
+  } else {
+    pill.classList.remove("live", "ready");
+    txt.textContent = tr("stateLoading");
+  }
+}
+function updateToggleVisual() {
+  const btn = $("toggle"), icon = $("toggleIcon"), label = $("toggleLabel");
+  if (active) {
+    btn.classList.remove("primary");
+    btn.classList.add("on");
+    icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+    label.textContent = tr("stopBtn");
+  } else {
+    btn.classList.remove("on");
+    btn.classList.add("primary");
+    icon.innerHTML = '<circle cx="12" cy="12" r="6"/>';
+    label.textContent = tr("startBtn");
+  }
+}
+function updateMeetStatusText() {
+  const el = $("meetStatus");
+  if (meetStatusMode.kind === "connected") el.textContent = tr("meetingConnected", { label: meetStatusMode.label });
+  else if (meetStatusMode.kind === "ended") el.textContent = tr("meetingEnded");
+  else if (meetStatusMode.kind === "failed") el.textContent = tr("meetingNotConnected");
+  else el.textContent = tr("meetingSubIdle");
+}
+
+function setUiLang(lang) {
+  uiLang = window.VERBA_I18N.SUPPORTED.includes(lang) ? lang : "en";
+  document.documentElement.lang = uiLang;
+  document.title = tr("pageTitle");
+  try { localStorage.setItem("verba.uiLang", uiLang); } catch {}
+
+  document.querySelectorAll("[data-ui-lang]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.uiLang === uiLang);
+  });
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    el.textContent = tr(key);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    el.placeholder = tr(el.getAttribute("data-i18n-placeholder"));
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => {
+    el.title = tr(el.getAttribute("data-i18n-title"));
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+    el.setAttribute("aria-label", tr(el.getAttribute("data-i18n-aria")));
+  });
+
+  updateStatePill();
+  updateToggleVisual();
+  updateMeetStatusText();
+  if (statusState.raw !== null) setStatusRaw(statusState.raw, statusState.isErr);
+  else if (statusState.key) setStatusKey(statusState.key, statusState.vars, statusState.isErr);
+
+  renderSpeakersBar();
+  renderEntries();
+  renderLive();
+  refreshMicList();
+}
+
+document.querySelectorAll("[data-ui-lang]").forEach(btn => {
+  btn.addEventListener("click", () => setUiLang(btn.dataset.uiLang));
+});
+document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+  btn.addEventListener("click", () => setTheme(btn.dataset.themeBtn));
+});
+
+const BASE = "models/";
+const WASM_BASE = "web/";
+const MODELS = [
+  { file: "en-ru-uk.tzf", name: "English / Русский / Українська", langs: ["en", "ru", "uk"], mb: 31.9 },
+  { file: "pl-cs-sk.tzf", name: "Polski / Čeština / Slovenčina", langs: ["pl", "cs", "sk"], mb: 30.3 },
+];
+const MODEL_BY_LANG = { en: 0, ru: 0, uk: 0, pl: 1, cs: 1, sk: 1 };
+const AUTO_LANGS = ["cs", "en", "ru"];
+const STORAGE_KEY = "tinyasr.meeting.v1";
+
+const RING_MAX = 16000 * 8;
+const DIAR_RING_MAX = 16000 * 25;
+const DIAR_MODEL_FILE = "wespeaker_en_voxceleb_resnet34_LM.onnx";
+const DIAR_MODEL_MB = 23.5;
+const SIM_THRESHOLD = 0.45;
+const MERGE_WINDOW_MS = 15000;
+
+async function fetchModelFile(name) {
+  const r = await fetch(name + ".gz");
+  if (r.ok) return r;
+  const plain = await fetch(name);
+  if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
+  return plain;
+}
+async function gunzip(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+const getBuf = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+const pickWasm = name => getBuf(WASM_BASE + name + "-relaxed.wasm").catch(() => null).then(b => b && WebAssembly.validate(b) ? b : getBuf(WASM_BASE + name + ".wasm"));
+
+const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function"
+  ? Math.min(4, navigator.hardwareConcurrency || 1)
+  : 1;
+
+function engineWorker(id) {
+  const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
+  const w = new Worker(src);
+  const release = () => URL.revokeObjectURL(src);
+  w.addEventListener("message", release, { once: true });
+  w.addEventListener("error", release, { once: true });
+  return w;
+}
+
+// ---- Bounded Ring Buffer ----
+function makeRing(maxLen) {
+  const buf = new Float32Array(maxLen);
+  let write = 0, len = 0;
+  return {
+    push(chunk) {
+      const n = chunk.length;
+      if (n >= maxLen) { buf.set(chunk.subarray(n - maxLen), 0); write = 0; len = maxLen; return; }
+      const first = Math.min(n, maxLen - write);
+      buf.set(chunk.subarray(0, first), write);
+      if (first < n) buf.set(chunk.subarray(first), 0);
+      write = (write + n) % maxLen;
+      len = Math.min(maxLen, len + n);
+    },
+    read() {
+      const out = new Float32Array(len);
+      if (len < maxLen) out.set(buf.subarray(0, len), 0);
+      else { const first = maxLen - write; out.set(buf.subarray(write), 0); out.set(buf.subarray(0, write), first); }
+      return out;
+    },
+    readRange(startIdx, endIdx) {
+      const s = Math.max(0, Math.min(len, startIdx));
+      const e = Math.max(s, Math.min(len, endIdx));
+      const count = e - s;
+      const out = new Float32Array(count);
+      if (count <= 0) return out;
+      const base = len < maxLen ? 0 : write;
+      const absStart = (base + s) % maxLen;
+      const first = Math.min(count, maxLen - absStart);
+      out.set(buf.subarray(absStart, absStart + first), 0);
+      if (first < count) out.set(buf.subarray(0, count - first), first);
+      return out;
+    },
+    clear() { write = 0; len = 0; },
+    get length() { return len; },
+  };
+}
+
+// ---- Speech energy filter ----
+function speechOnly(a) {
+  const hop = 480, nf = Math.floor(a.length / hop);
+  if (!nf) return a.subarray(0, 0);
+  const db = new Float32Array(nf);
+  for (let f = 0; f < nf; f++) {
+    let e = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) e += a[i] * a[i];
+    db[f] = 10 * Math.log10(e / hop + 1e-12);
+  }
+  const floor = [...db].sort((x, y) => x - y)[Math.floor(nf * 0.1)];
+  const thr = Math.max(floor + 12, -55), pad = Math.round(0.2 / 0.03);
+  const keep = new Uint8Array(nf);
+  for (let f = 0; f < nf; f++) if (db[f] > thr) for (let g = Math.max(0, f - pad); g <= Math.min(nf - 1, f + pad); g++) keep[g] = 1;
+  const out = new Float32Array(keep.reduce((s, k) => s + k, 0) * hop);
+  let o = 0;
+  for (let f = 0; f < nf; f++) if (keep[f]) { out.set(a.subarray(f * hop, (f + 1) * hop), o); o += hop; }
+  return out;
+}
+
+// ---- State ----
+let worker = null, ready = false, active = false;
+let lid = null, lidLangs = null, lidSeq = 0;
+const lidWait = {};
+const loadedModels = {}, loadingModels = {};
+
+let spkWorker = null, spkReady = false, spkLoading = null;
+let speakers = []; // { id, defaultIndex, customName, colorIdx, centroid, count }
+let lastMeetingSpeakerId = null;
+let nextEntryId = 1;
+const pendingDiarMeta = {};
+
+let meetingStartMs = null, timerId = null;
+let entries = [];
+let autoScroll = true;
+
+function newChannelState(ch) {
+  return {
+    ch, stream: null, ctx: null, workletUrl: null, active: false,
+    lang: "en", file: MODELS[0].file, open: [], tail: [],
+    committedSinceStart: false,
+    ring: makeRing(RING_MAX),
+    diarRing: ch === "meeting" ? makeRing(DIAR_RING_MAX) : null,
+    sessionSamples: 0, newSpeechSamples: 0, lastLidAt: 0, lidBusy: false,
+    vuLevel: 0, switchToken: 0,
+  };
+}
+const CH = { meeting: newChannelState("meeting"), mic: newChannelState("mic") };
+
+function updateStreamingCards() {
+  $("cardMeeting").classList.toggle("streaming", CH.meeting.active);
+  $("cardMic").classList.toggle("streaming", CH.mic.active);
+}
+
+// ---- Persistence ----
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (Array.isArray(d.entries)) {
+      entries = d.entries.map(e => ({ ...e, id: e.id || nextEntryId++, speakerPending: false }));
+      for (const e of entries) if (e.id >= nextEntryId) nextEntryId = e.id + 1;
+    }
+    if (Array.isArray(d.speakers)) {
+      speakers = d.speakers.map((s, idx) => {
+        const defIdx = typeof s.defaultIndex === "number" ? s.defaultIndex : (parseInt(String(s.id || "").replace(/\D+/g, ""), 10) || (idx + 1));
+        const looksDefault = !s.name || /^(Speaker|Собеседник|Mluvčí)\s+\d+$/i.test(s.name);
+        return {
+          ...s,
+          defaultIndex: defIdx,
+          customName: typeof s.customName === "string" ? s.customName : (looksDefault ? "" : s.name),
+        };
+      });
+    }
+    if (typeof d.lastMeetingSpeakerId === "string") lastMeetingSpeakerId = d.lastMeetingSpeakerId;
+    if (typeof d.useDiar === "boolean") $("useDiar").checked = d.useDiar;
+    if (typeof d.ctxTitle === "string") $("ctxTitle").value = d.ctxTitle;
+    if (typeof d.ctxTerms === "string") $("ctxTerms").value = d.ctxTerms;
+    if (typeof d.langMode === "string" && [...$("langMode").options].some(o => o.value === d.langMode)) {
+      $("langMode").value = d.langMode;
+    }
+  } catch {}
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      entries, speakers, lastMeetingSpeakerId,
+      useDiar: $("useDiar").checked,
+      ctxTitle: $("ctxTitle").value,
+      ctxTerms: $("ctxTerms").value,
+      langMode: $("langMode").value,
+    }));
+  } catch {}
+}
+["ctxTitle", "ctxTerms"].forEach(id => $(id).addEventListener("input", saveState));
+$("useDiar").addEventListener("change", saveState);
+
+// ---- Speakers helpers ----
+function speakerDisplayName(spk) {
+  return spk.customName && spk.customName.trim()
+    ? spk.customName.trim()
+    : tr("speakerDefault", { n: spk.defaultIndex || 1 });
+}
+function getSpeaker(id) { return speakers.find(s => s.id === id) || null; }
+function channelBadgeLabel(ch) { return ch === "mic" ? tr("micBadge") : tr("meetingBadge"); }
+function speakerLabelForEntry(e) {
+  if (e.ch === "mic") return tr("micBadge");
+  const spk = e.speakerId ? getSpeaker(e.speakerId) : null;
+  return spk ? speakerDisplayName(spk) : tr("meetingBadge");
+}
+function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+function l2NormArr(vec) {
+  let sumSq = 0; for (let i = 0; i < vec.length; i++) sumSq += vec[i] * vec[i];
+  const n = Math.sqrt(sumSq);
+  if (n > 1e-12) { const inv = 1 / n; for (let i = 0; i < vec.length; i++) vec[i] *= inv; }
+  return vec;
+}
+function renameSpeaker(id) {
+  const spk = getSpeaker(id);
+  if (!spk) return;
+  const curName = speakerDisplayName(spk);
+  const next = prompt(tr("renamePrompt"), curName);
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed || trimmed === curName) return;
+  spk.customName = trimmed;
+  spk.name = trimmed;
+  saveState();
+  renderSpeakersBar();
+  renderEntries();
+}
+function renderSpeakersBar() {
+  const bar = $("speakersBar");
+  if (!speakers.length) { bar.hidden = true; bar.innerHTML = ""; return; }
+  bar.hidden = false;
+  bar.innerHTML = "";
+  const counts = {};
+  for (const e of entries) if (e.ch === "meeting" && e.speakerId) counts[e.speakerId] = (counts[e.speakerId] || 0) + 1;
+  for (const spk of speakers) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `spk-chip spk-${spk.colorIdx % 6}`;
+    chip.title = tr("renameTooltip");
+    const d = document.createElement("span"); d.className = "spk-dot";
+    const nm = document.createElement("span"); nm.textContent = speakerDisplayName(spk);
+    const cnt = document.createElement("span"); cnt.className = "spk-cnt"; cnt.textContent = `(${counts[spk.id] || 0})`;
+    chip.append(d, nm, cnt);
+    chip.onclick = () => renameSpeaker(spk.id);
+    bar.appendChild(chip);
+  }
+  const hint = document.createElement("span");
+  hint.className = "spk-hint";
+  hint.textContent = tr("speakersHint");
+  bar.appendChild(hint);
+}
+function assignSpeakerEmbedding(entryId, emb) {
+  const idx = entries.findIndex(e => e.id === entryId);
+  const meta = pendingDiarMeta[entryId] || { durSec: 1.5 };
+  delete pendingDiarMeta[entryId];
+  if (idx < 0) return;
+  const entry = entries[idx];
+
+  let matchedId = entry.speakerId || lastMeetingSpeakerId || null;
+  if (emb && emb.length) {
+    let bestSpk = null, bestSim = -1;
+    for (const spk of speakers) {
+      const sim = dot(spk.centroid, emb);
+      if (sim > bestSim) { bestSim = sim; bestSpk = spk; }
+    }
+    if (bestSpk && bestSim >= SIM_THRESHOLD) {
+      matchedId = bestSpk.id;
+      if (meta.durSec >= 1.5 && bestSim >= SIM_THRESHOLD + 0.05) {
+        const w = Math.min(bestSpk.count, 15);
+        const updated = new Array(emb.length);
+        for (let i = 0; i < emb.length; i++) updated[i] = bestSpk.centroid[i] * w + emb[i];
+        bestSpk.centroid = l2NormArr(updated);
+      }
+      bestSpk.count++;
+    } else if (speakers.length === 0 || meta.durSec >= 1.2) {
+      const n = speakers.length + 1;
+      const newSpk = {
+        id: "spk-" + n,
+        defaultIndex: n,
+        customName: "",
+        colorIdx: (n - 1) % 6,
+        centroid: Array.from(emb),
+        count: 1,
+      };
+      speakers.push(newSpk);
+      matchedId = newSpk.id;
+    } else {
+      matchedId = bestSpk ? bestSpk.id : lastMeetingSpeakerId;
+    }
+  }
+
+  entry.speakerId = matchedId;
+  entry.speakerPending = false;
+  if (matchedId) lastMeetingSpeakerId = matchedId;
+
+  if (idx > 0) {
+    const prev = entries[idx - 1];
+    if (prev.ch === "meeting" && !prev.speakerPending && prev.speakerId === entry.speakerId && prev.lang === entry.lang && (entry.ts - prev.lastTs) <= MERGE_WINDOW_MS) {
+      const joinSpace = prev.text && !prev.text.endsWith(" ") && !prev.text.endsWith("\n") ? " " : "";
+      prev.text += joinSpace + entry.text;
+      prev.lastTs = entry.lastTs;
+      entries.splice(idx, 1);
+    }
+  }
+
+  saveState();
+  renderSpeakersBar();
+  renderEntries();
+}
+
+function ensureSpeakerEngine() {
+  if (spkReady) return Promise.resolve(true);
+  if (spkLoading) return spkLoading;
+  spkLoading = (async () => {
+    const dl = $("dl"); dl.hidden = false;
+    const show = (a, b) => {
+      dl.innerHTML = `${esc(tr("statusDiarDownloading"))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+    };
+    try {
+      const r = await fetchModelFile(BASE + DIAR_MODEL_FILE);
+      const total = +r.headers.get("content-length") || DIAR_MODEL_MB * 1e6;
+      const rd = r.body.getReader(), parts = [];
+      let got = 0; show(0, total);
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length; show(got, total);
+      }
+      dl.textContent = tr("statusDiarInit");
+      const modelBuf = await gunzip(await new Blob(parts).arrayBuffer());
+
+      spkWorker = new Worker("web/speaker-worker.js");
+      await new Promise((resolve, reject) => {
+        const onMsg = ev => {
+          const m = ev.data;
+          if (m.type === "ready") { spkWorker.removeEventListener("message", onMsg); spkReady = true; resolve(); }
+          else if (m.type === "error" && m.id === undefined) { spkWorker.removeEventListener("message", onMsg); reject(new Error(m.text)); }
+        };
+        spkWorker.addEventListener("message", onMsg);
+        spkWorker.onerror = e => reject(new Error(e.message || "speaker-worker failed"));
+        spkWorker.postMessage({ type: "init", modelBuf }, [modelBuf]);
+      });
+
+      spkWorker.onmessage = ev => {
+        const m = ev.data;
+        if (m.type === "embedding") assignSpeakerEmbedding(m.id, m.emb);
+        else if (m.type === "error") {
+          console.warn("speaker-worker:", m.text);
+          if (m.id !== undefined) assignSpeakerEmbedding(m.id, null);
+        }
+      };
+
+      if (!Object.keys(loadingModels).length) dl.hidden = true;
+      return true;
+    } catch (err) {
+      console.warn("Diarization unavailable:", err);
+      if (spkWorker) { try { spkWorker.terminate(); } catch {} spkWorker = null; }
+      spkReady = false; spkLoading = null;
+      if (!Object.keys(loadingModels).length) dl.hidden = true;
+      setStatusKey("statusDiarUnavailable", { msg: err.message }, true);
+      return false;
+    }
+  })();
+  return spkLoading;
+}
+
+// ---- Time & Text helpers ----
+function pad2(n) { return String(Math.floor(n)).padStart(2, "0"); }
+function fmtClock(ms) { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function fmtRel(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(r)}` : `${pad2(m)}:${pad2(r)}`;
+}
+function appendWords(prevText, ws) {
+  let out = prevText || "";
+  for (const w of ws) {
+    if (!w || typeof w.text !== "string") continue;
+    if (w.text === "\n" || w.text === "\n\n") { out += w.text; continue; }
+    if (out && !w.join && !out.endsWith("\n") && !out.endsWith(" ")) out += " ";
+    out += w.text;
+  }
+  return out;
+}
+function wordsToText(ws) { return appendWords("", ws); }
+
+// ---- Rendering ----
+function updateActionButtons() {
+  const has = entries.length > 0;
+  $("copyBtn").disabled = !has;
+  $("mdBtn").disabled = !has;
+  $("txtBtn").disabled = !has;
+  $("clearBtn").disabled = !has && !active;
+}
+function updateTranscriptStats() {
+  const el = $("transcriptCount");
+  if (!entries.length) { el.textContent = ""; return; }
+  let words = 0;
+  for (const e of entries) {
+    const m = (e.text || "").trim().match(/\S+/g);
+    if (m) words += m.length;
+  }
+  const tLabel = entries.length === 1 ? tr("turnSingular") : tr("turnsCount", { n: entries.length });
+  const wLabel = words === 1 ? tr("wordSingular") : tr("wordsCount", { n: words });
+  el.textContent = `${tLabel} · ${wLabel}`;
+}
+function updateLangBadge(ch) {
+  const el = $(ch === "meeting" ? "langMeeting" : "langMic");
+  if (!CH[ch].active) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = CH[ch].lang;
+}
+function renderEntries() {
+  const box = $("entriesEl");
+  const hasLive = (CH.meeting.open.length + CH.meeting.tail.length + CH.mic.open.length + CH.mic.tail.length) > 0;
+  $("emptyState").hidden = entries.length > 0 || hasLive;
+  box.innerHTML = "";
+  for (const e of entries) {
+    const spk = e.ch === "meeting" && e.speakerId ? getSpeaker(e.speakerId) : null;
+    const spkCls = spk ? `spk-${spk.colorIdx % 6}` : e.ch;
+
+    const turn = document.createElement("div");
+    turn.className = "turn " + e.ch + (spk ? " " + spkCls : "");
+
+    const head = document.createElement("div");
+    head.className = "turn-head";
+
+    const sp = document.createElement("span");
+    sp.className = "badge " + spkCls + (spk ? " renameable" : "");
+    sp.textContent = spk ? speakerDisplayName(spk) : channelBadgeLabel(e.ch);
+    if (spk) { sp.title = tr("renameTooltip"); sp.onclick = () => renameSpeaker(spk.id); }
+    head.appendChild(sp);
+
+    if (e.speakerPending) {
+      const pend = document.createElement("span");
+      pend.className = "turn-pending";
+      pend.textContent = tr("voicePending");
+      head.appendChild(pend);
+    }
+    if (e.lang) {
+      const lg = document.createElement("span");
+      lg.className = "badge lang";
+      lg.textContent = e.lang;
+      head.appendChild(lg);
+    }
+    const tm = document.createElement("span");
+    tm.className = "turn-time";
+    tm.textContent = `${fmtClock(e.ts)} · +${fmtRel(e.relSec || 0)}`;
+    head.appendChild(tm);
+
+    const txt = document.createElement("div");
+    txt.className = "turn-text";
+    txt.textContent = e.text;
+
+    turn.append(head, txt);
+    box.appendChild(turn);
+  }
+  updateActionButtons();
+  updateTranscriptStats();
+  maybeScrollBottom();
+}
+function renderLive() {
+  const liveBox = $("liveBox");
+  liveBox.innerHTML = "";
+  let any = false;
+  for (const ch of ["meeting", "mic"]) {
+    const st = CH[ch];
+    if (!st.open.length && !st.tail.length) continue;
+    any = true;
+    const row = document.createElement("div");
+    row.className = "live-row";
+
+    const eq = document.createElement("span");
+    eq.className = "eq"; eq.setAttribute("aria-hidden", "true");
+    eq.innerHTML = "<i></i><i></i><i></i>";
+
+    const sp = document.createElement("span");
+    sp.className = "badge " + ch;
+    sp.textContent = channelBadgeLabel(ch);
+
+    const body = document.createElement("div");
+    body.className = "live-text";
+    const openText = wordsToText(st.open);
+    const tailText = wordsToText(st.tail);
+    if (openText) body.appendChild(document.createTextNode(openText));
+    if (tailText) {
+      if (openText && !st.tail[0]?.join) body.appendChild(document.createTextNode(" "));
+      const tSpan = document.createElement("span");
+      tSpan.className = "tail";
+      tSpan.textContent = tailText;
+      body.appendChild(tSpan);
+    }
+    row.append(eq, sp, body);
+    liveBox.appendChild(row);
+  }
+  liveBox.hidden = !any;
+  $("emptyState").hidden = entries.length > 0 || any;
+  maybeScrollBottom();
+}
+function maybeScrollBottom() {
+  if (!autoScroll) return;
+  const el = $("transcript");
+  el.scrollTop = el.scrollHeight;
+}
+$("transcript").addEventListener("scroll", () => {
+  const el = $("transcript");
+  autoScroll = el.scrollTop + el.clientHeight >= el.scrollHeight - 48;
+  $("jumpBottom").hidden = autoScroll;
+});
+$("jumpBottom").onclick = () => { autoScroll = true; $("jumpBottom").hidden = true; maybeScrollBottom(); };
+
+function extractMeetingSlice(ws) {
+  const st = CH.meeting;
+  if (!st.diarRing || st.diarRing.length === 0) return null;
+  const timed = ws.filter(w => typeof w.start === "number" && typeof w.end === "number" && isFinite(w.start) && isFinite(w.end));
+  const ringLen = st.diarRing.length;
+  const winStart = Math.max(0, st.sessionSamples - ringLen);
+  let s0, s1;
+  if (timed.length) {
+    s0 = Math.floor(timed[0].start * 16000);
+    s1 = Math.ceil(timed[timed.length - 1].end * 16000);
+    s0 = Math.max(winStart, Math.min(st.sessionSamples, s0));
+    s1 = Math.max(s0, Math.min(st.sessionSamples, s1));
+  } else {
+    s1 = st.sessionSamples;
+    s0 = Math.max(winStart, s1 - 16000 * 3);
+  }
+  if (s1 - s0 < 16000 * 0.5 && ringLen >= 16000 * 1.0) {
+    s1 = st.sessionSamples;
+    s0 = Math.max(winStart, s1 - 16000 * 3);
+  }
+  const MAX_SLICE = 16000 * 5;
+  if (s1 - s0 > MAX_SLICE) s0 = s1 - MAX_SLICE;
+  const rel0 = s0 - winStart, rel1 = s1 - winStart;
+  if (rel1 <= rel0) return null;
+  return st.diarRing.readRange(rel0, rel1);
+}
+
+function pushCommit(ch, ws) {
+  const clean = ws.filter(w => w && typeof w.text === "string" && w.text.length);
+  if (!clean.length) return;
+  const now = Date.now();
+  const relSec = meetingStartMs ? (now - meetingStartMs) / 1000 : 0;
+  const lang = CH[ch].lang;
+  const text = wordsToText(clean);
+
+  if (ch === "meeting" && $("useDiar").checked && spkReady && spkWorker) {
+    const slice = extractMeetingSlice(clean);
+    const voiced = slice ? speechOnly(slice) : new Float32Array(0);
+    const durSec = voiced.length / 16000;
+    if (voiced.length >= 16000 * 0.9) {
+      const entryId = nextEntryId++;
+      entries.push({
+        id: entryId, ch, lang,
+        speakerId: lastMeetingSpeakerId || (speakers[0] ? speakers[0].id : null),
+        speakerPending: true, ts: now, lastTs: now, relSec, text,
+      });
+      pendingDiarMeta[entryId] = { durSec };
+      CH[ch].committedSinceStart = true;
+      saveState(); renderEntries();
+      spkWorker.postMessage({ type: "embed", id: entryId, pcm: voiced }, [voiced.buffer]);
+      return;
+    }
+    const spkId = lastMeetingSpeakerId || (speakers[0] ? speakers[0].id : null);
+    const last = entries[entries.length - 1];
+    if (last && last.ch === "meeting" && !last.speakerPending && last.speakerId === spkId && last.lang === lang && (now - last.lastTs) <= MERGE_WINDOW_MS) {
+      last.text = appendWords(last.text, clean); last.lastTs = now;
+    } else {
+      entries.push({ id: nextEntryId++, ch, lang, speakerId: spkId, speakerPending: false, ts: now, lastTs: now, relSec, text });
+    }
+    CH[ch].committedSinceStart = true;
+    saveState(); renderSpeakersBar(); renderEntries();
+    return;
+  }
+
+  const last = entries[entries.length - 1];
+  if (last && last.ch === ch && last.lang === lang && !last.speakerPending && (now - last.lastTs) <= MERGE_WINDOW_MS) {
+    last.text = appendWords(last.text, clean); last.lastTs = now;
+  } else {
+    entries.push({ id: nextEntryId++, ch, lang, ts: now, lastTs: now, relSec, text });
+  }
+  CH[ch].committedSinceStart = true;
+  saveState(); renderEntries();
+}
+
+// ---- Export ----
+function buildMarkdown() {
+  const title = $("ctxTitle").value.trim() || tr("mdDefaultTitle");
+  const locale = uiLang === "ru" ? "ru-RU" : (uiLang === "cs" ? "cs-CZ" : "en-US");
+  const dateStr = entries.length ? new Date(entries[0].ts).toLocaleString(locale) : new Date().toLocaleString(locale);
+  const modeLabel = $("langMode").options[$("langMode").selectedIndex]?.text || $("langMode").value;
+  const lines = [
+    `# ${title}`, "",
+    `- **${tr("mdDate")}:** ${dateStr}`,
+    `- **${tr("mdLangMode")}:** ${modeLabel}`,
+    `- **${tr("mdTurns")}:** ${entries.length}`,
+    "", "---", "",
+  ];
+  for (const e of entries) {
+    const langTag = e.lang ? ` · \`${e.lang}\`` : "";
+    lines.push(`**[${fmtClock(e.ts)} | +${fmtRel(e.relSec || 0)}] ${speakerLabelForEntry(e)}**${langTag}`);
+    lines.push(e.text, "");
+  }
+  return lines.join("\n").trimEnd() + "\n";
+}
+function buildPlainText() {
+  return entries.map(e => `[${fmtClock(e.ts)}] ${speakerLabelForEntry(e)}${e.lang ? ` (${e.lang})` : ""}: ${e.text}`).join("\n\n") + "\n";
+}
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function exportStem() {
+  const d = entries.length ? new Date(entries[0].ts) : new Date();
+  return `verba-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
+}
+$("copyBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(buildPlainText());
+    const lbl = $("copyLabel");
+    lbl.textContent = tr("copiedBtn") + " ✓";
+    setTimeout(() => lbl.textContent = tr("copyBtn"), 1500);
+  } catch (err) { setStatusKey("statusCopyErr", { msg: err.message }, true); }
+};
+$("mdBtn").onclick = () => downloadFile(exportStem() + ".md", buildMarkdown(), "text/markdown;charset=utf-8");
+$("txtBtn").onclick = () => downloadFile(exportStem() + ".txt", buildPlainText(), "text/plain;charset=utf-8");
+$("clearBtn").onclick = () => {
+  if (entries.length && !confirm(tr("clearConfirm"))) return;
+  entries = []; speakers = []; lastMeetingSpeakerId = null;
+  for (const k of Object.keys(pendingDiarMeta)) delete pendingDiarMeta[k];
+  CH.meeting.open = []; CH.meeting.tail = [];
+  CH.mic.open = []; CH.mic.tail = [];
+  saveState(); renderSpeakersBar(); renderEntries(); renderLive();
+};
+
+// ---- Model loading ----
+function ensureModel(i) {
+  const M = MODELS[i];
+  if (!M) return Promise.reject(new Error("Unknown model index: " + i));
+  if (loadedModels[M.file]) return Promise.resolve();
+  if (loadingModels[M.file]) return loadingModels[M.file].p;
+  let done, fail;
+  const p = new Promise((res, rej) => { done = res; fail = rej; });
+  loadingModels[M.file] = { p, done, fail };
+  (async () => {
+    const dl = $("dl"); dl.hidden = false;
+    const show = (a, b) => {
+      dl.innerHTML = `${esc(tr("statusDownloadingModel", { name: M.name }))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+    };
+    try {
+      const r = await fetchModelFile(BASE + M.file);
+      const total = +r.headers.get("content-length") || M.mb * 1e6;
+      const rd = r.body.getReader(), parts = [];
+      let got = 0; show(0, total);
+      for (;;) { const { done: fin, value } = await rd.read(); if (fin) break; parts.push(value); got += value.length; show(got, total); }
+      dl.textContent = tr("statusUnpackingModel", { name: M.name });
+      const buf = await gunzip(await new Blob(parts).arrayBuffer());
+      worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
+    } catch (err) {
+      delete loadingModels[M.file];
+      dl.textContent = tr("statusDownloadFailed", { path: BASE + M.file, msg: err.message });
+      fail(err);
+    }
+  })();
+  return p;
+}
+
+// ---- Splash helpers ----
+const splashOpenedAt = performance.now();
+let splashHidden = false;
+function setSplash(pct, msg, isErr = false) {
+  const el = $("splash");
+  if (!el || splashHidden) return;
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  $("splashBar").style.width = clamped + "%";
+  $("splashPct").textContent = clamped + "%";
+  $("splashMsg").textContent = msg;
+  $("splashMsg").classList.toggle("err", isErr);
+  $("splashSpin").style.display = isErr ? "none" : "";
+  $("splashRetry").hidden = !isErr;
+}
+function hideSplash(threadsCount) {
+  const el = $("splash");
+  if (!el || splashHidden) return;
+  splashHidden = true;
+  $("splashBar").style.width = "100%";
+  $("splashPct").textContent = "100%";
+  $("splashMsg").textContent = threadsCount > 1 ? tr("splashReadyThreads", { n: threadsCount }) : tr("splashReady");
+  $("splashSpin").style.display = "none";
+  const delay = Math.max(0, 480 - (performance.now() - splashOpenedAt));
+  setTimeout(() => { el.classList.add("done"); setTimeout(() => { el.hidden = true; }, 360); }, delay);
+}
+
+// ---- Boot ----
+async function boot() {
+  loadState();
+  setTheme(getPreferredTheme());
+  let savedLang = "en";
+  try {
+    const l = localStorage.getItem("verba.uiLang");
+    if (window.VERBA_I18N.SUPPORTED.includes(l)) savedLang = l;
+  } catch {}
+  setUiLang(savedLang);
+
+  setSplash(20, tr("splashWasm"));
+  lidBoot().catch(err => console.warn("tinylid:", err));
+
+  let step = 0;
+  const totalSteps = threads > 1 ? 3 : 2;
+  const track = (promise, nextKey) => promise.then(res => {
+    step++;
+    const pct = 20 + Math.round((step / totalSteps) * 60);
+    setSplash(pct, step < totalSteps ? tr(nextKey) : tr("splashWorker"));
+    return res;
+  });
+
+  const [wasm, vad, mt] = await Promise.all([
+    track(pickWasm("tinyasr"), "splashVad"),
+    track(fetchModelFile(BASE + "silero_vad.onnx").then(r => r.arrayBuffer()).then(gunzip), "splashMt"),
+    threads > 1 ? track(pickWasm("tinyasr-mt").catch(() => null), "splashWorker") : null,
+  ]);
+  setSplash(88, tr("splashWorker"));
+  worker = engineWorker("worker-src");
+  worker.onmessage = onWorker;
+  worker.postMessage(
+    { type: "init", wasm, vad, mt, threads, helper: $("helper-src").textContent },
+    [wasm, vad].concat(mt ? [mt] : [])
+  );
+}
+
+function onWorker(ev) {
+  const m = ev.data;
+  if (m.type === "ready") {
+    ready = true;
+    workerThreads = m.threads || 1;
+    $("toggle").disabled = false;
+    $("langMode").disabled = false;
+    updateStatePill();
+    setStatusKey("statusReady");
+    updateActionButtons();
+    hideSplash(workerThreads);
+  } else if (m.type === "loaded") {
+    loadedModels[m.file] = true;
+    if (!Object.keys(loadingModels).some(f => f !== m.file && !loadedModels[f])) $("dl").hidden = true;
+    loadingModels[m.file]?.done();
+    delete loadingModels[m.file];
+  } else if (m.type === "started") {
+    if (CH[m.ch]) { CH[m.ch].lang = m.lang; CH[m.ch].file = m.file; updateLangBadge(m.ch); }
+  } else if (m.type === "events") {
+    const st = CH[m.ch]; if (!st) return;
+    if (m.reset) { st.open = []; st.tail = []; }
+    for (const e of m.ev) {
+      if (e.type === "commit") { pushCommit(m.ch, e.words); st.open = []; st.tail = []; }
+      else if (e.type === "partial") { st.open = e.open || []; st.tail = e.tail || []; }
+      else if (e.type === "replace") { pushCommit(m.ch, e.words); st.open = []; st.tail = []; }
+    }
+    renderLive();
+  } else if (m.type === "stopped") {
+    renderLive();
+  } else if (m.type === "error") {
+    console.error("worker error:", m.text);
+    setStatusKey("statusEngineErr", { msg: m.text }, true);
+  }
+}
+
+async function lidBoot() {
+  const [wasm, model, mt] = await Promise.all([
+    pickWasm("tinyasr"),
+    fetchModelFile(BASE + "tinylid.bin").then(r => r.arrayBuffer()).then(gunzip),
+    threads > 1 ? pickWasm("tinyasr-mt").catch(() => null) : null,
+  ]);
+  lid = engineWorker("lid-src");
+  lid.onmessage = ev => {
+    const m = ev.data;
+    if (m.type === "ready") lidLangs = m.langs;
+    else if (m.type === "probs") { lidWait[m.id]?.(m.probs); delete lidWait[m.id]; }
+  };
+  lid.postMessage(
+    { type: "init", wasm, model, mt, threads, helper: $("helper-src").textContent },
+    [wasm, model].concat(mt ? [mt] : [])
+  );
+}
+
+function predictLang(pcm) {
+  if (!lid || !lidLangs) return Promise.resolve(null);
+  const id = ++lidSeq;
+  return new Promise(res => {
+    lidWait[id] = probs => {
+      if (!probs) return res(null);
+      let otherP = 0, sum = 0;
+      const subset = [];
+      for (let i = 0; i < probs.length; i++) {
+        const l = lidLangs[i];
+        if (l === "other") otherP = probs[i];
+        if (AUTO_LANGS.includes(l)) { subset.push({ lang: l, p: probs[i] }); sum += probs[i]; }
+      }
+      subset.sort((a, b) => b.p - a.p);
+      const top = subset[0];
+      if (!top) return res(null);
+      res({ lang: top.lang, p: top.p, share: sum > 0 ? top.p / sum : 0, otherP, subset });
+    };
+    const copy = pcm.slice();
+    lid.postMessage({ type: "predict", id, x: copy }, [copy.buffer]);
+  });
+}
+
+// ---- Devices ----
+async function refreshMicList() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const mics = devs.filter(d => d.kind === "audioinput");
+    const sel = $("micSelect"), prev = sel.value;
+    sel.innerHTML = "";
+    if (!mics.length) {
+      const opt = document.createElement("option");
+      opt.value = ""; opt.textContent = tr("micDefault");
+      sel.appendChild(opt); return;
+    }
+    for (const d of mics) {
+      const opt = document.createElement("option");
+      opt.value = d.deviceId;
+      opt.textContent = d.label || tr("micFallbackLabel", { id: d.deviceId.slice(0, 6) });
+      sel.appendChild(opt);
+    }
+    if (prev && mics.some(d => d.deviceId === prev)) sel.value = prev;
+  } catch {}
+}
+
+// ---- Stereo-safe AudioWorklet ----
+const WORKLET_CODE = `
+class MeetingResampler extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.r = sampleRate / 16000;
+    this.t = 0; this.p = 0; this.q = 0;
+    this.o = [];
+  }
+  process(inputs) {
+    const chs = inputs[0];
+    if (!chs || !chs.length || !chs[0] || !chs[0].length) return true;
+    const n = chs[0].length, kCh = chs.length;
+    const mono = kCh === 1 ? chs[0] : new Float32Array(n);
+    if (kCh > 1) {
+      for (let i = 0; i < n; i++) {
+        let s = 0;
+        for (let c = 0; c < kCh; c++) s += chs[c][i];
+        mono[i] = s / kCh;
+      }
+    }
+    const r = this.r;
+    const x = new Float32Array(n);
+    for (let j = 0; j < n; j++) {
+      const a = j > 0 ? mono[j - 1] : this.p;
+      const b = mono[j];
+      const d = j + 1 < n ? mono[j + 1] : b;
+      x[j] = r >= 2 ? (a + b + d) / 3 : b;
+    }
+    let t = this.t;
+    while (t < n - 1) {
+      const k = Math.floor(t), f = t - k, a = k < 0 ? this.q : x[k];
+      this.o.push(a + (x[k + 1] - a) * f);
+      t += r;
+    }
+    this.t = t - n;
+    this.p = mono[n - 1];
+    this.q = x[n - 1];
+    if (this.o.length >= 640) {
+      const pcm = Float32Array.from(this.o);
+      this.o = [];
+      let e = 0;
+      for (let i = 0; i < pcm.length; i++) e += pcm[i] * pcm[i];
+      const rms = Math.sqrt(e / pcm.length);
+      this.port.postMessage({ pcm, rms }, [pcm.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor("meeting-resampler", MeetingResampler);
+`;
+
+async function attachWorklet(stream, onData) {
+  const ctx = new AudioContext();
+  const workletUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: "text/javascript" }));
+  try { await ctx.audioWorklet.addModule(workletUrl); }
+  catch (err) { URL.revokeObjectURL(workletUrl); await ctx.close().catch(() => {}); throw err; }
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "meeting-resampler");
+  node.port.onmessage = ev => onData(ev.data.pcm, ev.data.rms);
+  src.connect(node);
+  if (ctx.state === "suspended") await ctx.resume();
+  return { ctx, workletUrl };
+}
+
+function closeChannelCapture(st) {
+  if (st.stream) { st.stream.getTracks().forEach(t => { try { t.stop(); } catch {} }); st.stream = null; }
+  if (st.ctx) { st.ctx.close().catch(() => {}); st.ctx = null; }
+  if (st.workletUrl) { URL.revokeObjectURL(st.workletUrl); st.workletUrl = null; }
+  st.vuLevel = 0; setVuBar(st.ch, 0);
+}
+
+function setVuBar(ch, rms) {
+  const el = $(ch === "meeting" ? "vuMeeting" : "vuMic");
+  const db = 20 * Math.log10(Math.max(rms, 1e-5));
+  const pct = Math.max(0, Math.min(100, (db + 55) / 50 * 100));
+  el.style.width = pct.toFixed(1) + "%";
+  el.style.background = pct > 88 ? "var(--vu-warn)" : "linear-gradient(90deg, var(--vu-ok-1) 0%, var(--vu-ok-2) 100%)";
+}
+
+async function openDisplayAudio(onData, onEnded) {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (err) {
+    if (err.name === "OverconstrainedError" || err.name === "TypeError") {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    } else throw err;
+  }
+  const aTracks = stream.getAudioTracks();
+  if (!aTracks.length) {
+    stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    throw new Error(tr("statusDisplayNoAudio"));
+  }
+  aTracks[0].addEventListener("ended", onEnded, { once: true });
+  const { ctx, workletUrl } = await attachWorklet(stream, onData);
+  return { stream, ctx, workletUrl, label: aTracks[0].label || tr("meetingSubIdle") };
+}
+
+async function openMicAudio(deviceId, raw, onData) {
+  const baseAudio = raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true;
+  const constraints = deviceId
+    ? { audio: typeof baseAudio === "object" ? { ...baseAudio, deviceId: { exact: deviceId } } : { deviceId: { exact: deviceId } } }
+    : { audio: baseAudio };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia(constraints); }
+  catch (err) {
+    if (deviceId && (err.name === "OverconstrainedError" || err.name === "NotFoundError")) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio });
+    } else throw err;
+  }
+  const { ctx, workletUrl } = await attachWorklet(stream, onData);
+  return { stream, ctx, workletUrl, label: stream.getAudioTracks()[0]?.label || tr("micDefault") };
+}
+
+function handleChannelAudio(st, pcm, rms) {
+  if (!st.active) return;
+  st.vuLevel = st.vuLevel * 0.6 + rms * 0.4;
+  setVuBar(st.ch, st.vuLevel);
+  st.sessionSamples += pcm.length;
+  if (st.diarRing) st.diarRing.push(pcm);
+  if (autoMode()) {
+    st.ring.push(pcm);
+    if (rms > 0.01) st.newSpeechSamples += pcm.length;
+    maybeAutoDetect(st);
+  }
+  worker.postMessage({ type: "audio", ch: st.ch, x: pcm }, [pcm.buffer]);
+}
+
+function autoMode() { return $("langMode").value === "auto"; }
+function getInitialLang() {
+  const mode = $("langMode").value;
+  if (mode !== "auto") return mode;
+  let saved = null;
+  try { saved = localStorage.getItem("tinyasr.meeting.lastLang"); } catch {}
+  return AUTO_LANGS.includes(saved) ? saved : "en";
+}
+
+function startWorkerSession(ch, lang) {
+  const mi = MODEL_BY_LANG[lang];
+  const file = MODELS[mi].file;
+  const st = CH[ch];
+  st.lang = lang; st.file = file;
+  st.committedSinceStart = false; st.sessionSamples = 0;
+  if (st.diarRing) st.diarRing.clear();
+  st.open = []; st.tail = [];
+  updateLangBadge(ch);
+  worker.postMessage({ type: "start", ch, file, lang, ctxTitle: $("ctxTitle").value, ctxTerms: $("ctxTerms").value });
+}
+
+function maybeAutoDetect(st) {
+  if (!autoMode() || !lid || !lidLangs || st.lidBusy) return;
+  const now = performance.now();
+  if (now - st.lastLidAt < 3000 || st.newSpeechSamples < 16000 * 2.0) return;
+  if (st.ring.length < 16000 * 2.0) return;
+  const sp = speechOnly(st.ring.read());
+  if (sp.length < 16000 * 1.5) return;
+
+  st.lidBusy = true; st.lastLidAt = now; st.newSpeechSamples = 0;
+  const token = st.switchToken;
+  predictLang(sp).then(async r => {
+    st.lidBusy = false;
+    if (!r || !st.active || !autoMode() || token !== st.switchToken) return;
+    $("lid").hidden = false;
+    $("lid").textContent = `tinylid [${channelBadgeLabel(st.ch)}]: `
+      + r.subset.map(t => `${t.lang} ${Math.round(t.p * 100)}%`).join(" · ")
+      + ` (other ${Math.round(r.otherP * 100)}%)`;
+
+    const confident = r.otherP < 0.5 && (r.p >= 0.70 || (r.p >= 0.55 && r.share >= 0.78));
+    if (!confident || r.lang === st.lang) return;
+    try { localStorage.setItem("tinyasr.meeting.lastLang", r.lang); } catch {}
+    const mi = MODEL_BY_LANG[r.lang];
+    const targetFile = MODELS[mi].file;
+    await ensureModel(mi);
+    if (!st.active || !autoMode() || token !== st.switchToken || r.lang === st.lang) return;
+
+    if (!st.committedSinceStart) {
+      const replayPcm = st.ring.read();
+      st.lang = r.lang; st.file = targetFile; st.sessionSamples = replayPcm.length;
+      if (st.diarRing) { st.diarRing.clear(); if (replayPcm.length) st.diarRing.push(replayPcm); }
+      st.open = []; st.tail = [];
+      updateLangBadge(st.ch);
+      worker.postMessage({ type: "replay", ch: st.ch, file: targetFile, lang: r.lang, ctxTitle: $("ctxTitle").value, ctxTerms: $("ctxTerms").value, chunks: replayPcm.length ? [replayPcm] : [] });
+    } else {
+      st.lang = r.lang; st.file = targetFile; st.committedSinceStart = false; st.sessionSamples = 0;
+      if (st.diarRing) st.diarRing.clear();
+      st.open = []; st.tail = [];
+      updateLangBadge(st.ch);
+      worker.postMessage({ type: "start", ch: st.ch, file: targetFile, lang: r.lang, finishPrev: true, ctxTitle: $("ctxTitle").value, ctxTerms: $("ctxTerms").value });
+    }
+    setStatusKey("statusChannelSwitched", { speaker: channelBadgeLabel(st.ch), lang: r.lang.toUpperCase(), pct: Math.round(r.p * 100) });
+  });
+}
+
+// ---- Start / Stop ----
+function startTimer() {
+  stopTimer();
+  $("timer").hidden = false;
+  const tick = () => {
+    const sec = meetingStartMs ? (Date.now() - meetingStartMs) / 1000 : 0;
+    const f = fmtRel(sec);
+    $("timer").textContent = f.length === 5 ? "00:" + f : f;
+  };
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+async function connectMeetingChannel() {
+  const st = CH.meeting;
+  closeChannelCapture(st);
+  const res = await openDisplayAudio(
+    (pcm, rms) => handleChannelAudio(st, pcm, rms),
+    () => {
+      if (!active) return;
+      closeChannelCapture(st);
+      st.active = false;
+      updateStreamingCards();
+      worker.postMessage({ type: "stop", ch: "meeting" });
+      updateLangBadge("meeting");
+      meetStatusMode = { kind: "ended", label: "" };
+      updateMeetStatusText();
+      $("rejoinMeeting").hidden = false;
+      setStatusKey("statusDisplayEnded", null, true);
+    }
+  );
+  st.stream = res.stream; st.ctx = res.ctx; st.workletUrl = res.workletUrl;
+  st.active = true; st.ring.clear(); st.newSpeechSamples = 0; st.lastLidAt = 0;
+  updateStreamingCards();
+  meetStatusMode = { kind: "connected", label: res.label };
+  updateMeetStatusText();
+  $("rejoinMeeting").hidden = true;
+}
+
+async function connectMicChannel() {
+  const st = CH.mic;
+  closeChannelCapture(st);
+  const deviceId = $("micSelect").value;
+  let peak = 0, heard = 0, raw = true;
+  const onData = (pcm, rms) => {
+    if (!st.active) return;
+    for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > peak) peak = v; }
+    heard += pcm.length;
+    if (heard >= 2 * 16000 && peak < 0.001) {
+      if (raw) {
+        raw = false; heard = 0;
+        closeChannelCapture(st);
+        openMicAudio(deviceId, false, onData).then(m => {
+          if (!st.active) { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close().catch(() => {}); URL.revokeObjectURL(m.workletUrl); return; }
+          st.stream = m.stream; st.ctx = m.ctx; st.workletUrl = m.workletUrl;
+        }).catch(err => setStatusRaw(err.message, true));
+      } else if (heard < 2 * 16000 + pcm.length) {
+        setStatusKey("statusMicSilent", null, true);
+      }
+    }
+    handleChannelAudio(st, pcm, rms);
+  };
+  const res = await openMicAudio(deviceId, true, onData);
+  st.stream = res.stream; st.ctx = res.ctx; st.workletUrl = res.workletUrl;
+  st.active = true; st.ring.clear(); st.newSpeechSamples = 0; st.lastLidAt = 0;
+  updateStreamingCards();
+  refreshMicList();
+}
+
+async function startMeeting() {
+  const wantMeeting = $("useMeeting").checked;
+  const wantMic = $("useMic").checked;
+  if (!wantMeeting && !wantMic) { setStatusKey("statusChooseSource", null, true); return; }
+  $("toggle").disabled = true;
+  const initLang = getInitialLang();
+  const initMi = MODEL_BY_LANG[initLang];
+
+  try {
+    setStatusKey(loadedModels[MODELS[initMi].file] ? "statusConnecting" : "statusDownloadingModel", { name: MODELS[initMi].name });
+    await ensureModel(initMi);
+    if (autoMode()) {
+      const otherMi = initMi === 0 ? 1 : 0;
+      if (!loadedModels[MODELS[otherMi].file]) ensureModel(otherMi).catch(() => {});
+    }
+    if (wantMeeting && $("useDiar").checked && !spkReady) ensureSpeakerEngine();
+
+    const errors = [];
+    let connectedAny = false;
+    meetingStartMs = entries.length ? entries[0].ts : Date.now();
+
+    if (wantMeeting) {
+      try { await connectMeetingChannel(); startWorkerSession("meeting", initLang); connectedAny = true; }
+      catch (err) {
+        errors.push(`${tr("meetingTitle")}: ${err.message}`);
+        meetStatusMode = { kind: "failed", label: "" };
+        updateMeetStatusText();
+      }
+    }
+    if (wantMic) {
+      try { await connectMicChannel(); startWorkerSession("mic", initLang); connectedAny = true; }
+      catch (err) { errors.push(`${tr("micTitle")}: ${err.message}`); }
+    }
+
+    if (!connectedAny) {
+      setStatusRaw(errors.join(" | ") || tr("statusStartErr", { msg: "no source" }), true);
+      $("toggle").disabled = false; return;
+    }
+
+    active = true;
+    if (!entries.length) meetingStartMs = Date.now();
+    startTimer();
+    updateToggleVisual();
+    updateStatePill();
+    $("toggle").disabled = false;
+    $("useMeeting").disabled = true;
+    $("useDiar").disabled = true;
+    $("useMic").disabled = true;
+    $("micSelect").disabled = true;
+    updateActionButtons();
+
+    if (errors.length) setStatusKey("statusPartial", { err: errors.join(" | ") }, true);
+    else setStatusKey(autoMode() ? "statusRunningAuto" : "statusRunningFixed", { lang: initLang.toUpperCase() });
+  } catch (err) {
+    setStatusKey("statusStartErr", { msg: err.message }, true);
+    $("toggle").disabled = false;
+  }
+}
+
+function stopMeeting() {
+  active = false;
+  stopTimer();
+  for (const ch of ["meeting", "mic"]) {
+    CH[ch].active = false; CH[ch].switchToken++;
+    closeChannelCapture(CH[ch]); updateLangBadge(ch);
+  }
+  updateStreamingCards();
+  worker?.postMessage({ type: "stop" });
+  updateToggleVisual();
+  updateStatePill();
+  $("useMeeting").disabled = false;
+  $("useDiar").disabled = false;
+  $("useMic").disabled = false;
+  $("micSelect").disabled = false;
+  $("rejoinMeeting").hidden = true;
+  meetStatusMode = { kind: "idle", label: "" };
+  updateMeetStatusText();
+  setStatusKey("statusStopped");
+  updateActionButtons();
+}
+
+$("toggle").onclick = () => { if (!ready) return; if (active) stopMeeting(); else startMeeting(); };
+
+$("rejoinMeeting").onclick = async () => {
+  if (!active) return;
+  const lang = getInitialLang();
+  const mi = MODEL_BY_LANG[lang];
+  try {
+    await ensureModel(mi);
+    await connectMeetingChannel();
+    startWorkerSession("meeting", lang);
+    setStatusKey("statusRejoined");
+  } catch (err) { setStatusKey("statusRejoinErr", { msg: err.message }, true); }
+};
+
+$("langMode").onchange = async () => {
+  saveState();
+  if (!active) return;
+  const mode = $("langMode").value;
+  const targetLang = getInitialLang();
+  const mi = MODEL_BY_LANG[targetLang];
+  try {
+    if (!loadedModels[MODELS[mi].file]) setStatusKey("statusDownloadingModel", { name: MODELS[mi].name });
+    await ensureModel(mi);
+    if (autoMode()) {
+      const otherMi = mi === 0 ? 1 : 0;
+      if (!loadedModels[MODELS[otherMi].file]) ensureModel(otherMi).catch(() => {});
+    }
+    for (const ch of ["meeting", "mic"]) {
+      const st = CH[ch]; if (!st.active) continue;
+      st.switchToken++; st.ring.clear(); st.newSpeechSamples = 0;
+      startWorkerSession(ch, targetLang);
+    }
+    setStatusKey(mode === "auto" ? "statusSwitchedAuto" : "statusSwitchedManual", { lang: targetLang.toUpperCase() });
+  } catch (err) { setStatusKey("statusStartErr", { msg: err.message }, true); }
+};
+
+// Cross-origin isolation via root sw.js
+if (!self.crossOriginIsolated && window.isSecureContext && "serviceWorker" in navigator) {
+  setSplash(15, tr("splashSw"));
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    let tried = false;
+    try { tried = sessionStorage.getItem("verba.coi") === "1"; sessionStorage.setItem("verba.coi", "1"); } catch {}
+    if (!tried) location.reload();
+  }).catch(err => console.warn("sw.js:", err));
+}
+
+window.addEventListener("beforeunload", e => {
+  if (active) { e.preventDefault(); e.returnValue = ""; }
+});
+
+boot().catch(err => {
+  setSplash(100, tr("splashErr", { msg: err.message }), true);
+  setStatusKey("statusBootErr", { msg: err.message }, true);
+});
+</script>
+</body>
+</html>
