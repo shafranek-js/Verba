@@ -951,10 +951,28 @@ const DIAR_MODEL_MB = 23.5;
 const SIM_THRESHOLD = 0.45;
 const MERGE_WINDOW_MS = 15000;
 
+// Persistent Cache Storage for models (instant repeat opens)
+const MODEL_CACHE = "verba-models-v1";
+async function fetchCached(url) {
+  let cache = null;
+  try {
+    if ("caches" in self) {
+      cache = await caches.open(MODEL_CACHE);
+      const hit = await cache.match(url);
+      if (hit && hit.ok) return hit;
+    }
+  } catch {}
+  const r = await fetch(url);
+  if (r.ok && cache) {
+    try { cache.put(url, r.clone()).catch(() => {}); } catch {}
+  }
+  return r;
+}
+
 async function fetchModelFile(name) {
-  const r = await fetch(name + ".gz");
+  const r = await fetchCached(name + ".gz");
   if (r.ok) return r;
-  const plain = await fetch(name);
+  const plain = await fetchCached(name);
   if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
   return plain;
 }
@@ -978,7 +996,7 @@ async function fetchModelBytes(fileName, fallbackMb, onProgress) {
     let got = 0;
     if (onProgress) onProgress(0, total);
     for (const part of info.parts) {
-      const r = await fetch(BASE + part);
+      const r = await fetchCached(BASE + part);
       if (!r.ok) throw new Error(`${BASE + part}: ${r.status} ${r.statusText}`);
       const rd = r.body.getReader();
       for (;;) {
@@ -1313,17 +1331,20 @@ function assignSpeakerEmbedding(entryId, emb) {
   renderEntries();
 }
 
-function ensureSpeakerEngine() {
+function ensureSpeakerEngine(hooks) {
   if (spkReady) return Promise.resolve(true);
   if (spkLoading) return spkLoading;
   spkLoading = (async () => {
-    const dl = $("dl"); dl.hidden = false;
+    const dl = $("dl");
+    if (!hooks) dl.hidden = false;
     const show = (a, b) => {
-      dl.innerHTML = `${esc(tr("statusDiarDownloading"))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+      if (hooks?.onProgress) hooks.onProgress(a, b);
+      else dl.innerHTML = `${esc(tr("statusDiarDownloading"))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     };
     try {
       const modelBuf = await fetchModelBytes(DIAR_MODEL_FILE, DIAR_MODEL_MB, show);
-      dl.textContent = tr("statusDiarInit");
+      if (hooks?.onPhase) hooks.onPhase("init");
+      else dl.textContent = tr("statusDiarInit");
 
       spkWorker = new Worker("web/speaker-worker.js");
       await new Promise((resolve, reject) => {
@@ -1346,14 +1367,16 @@ function ensureSpeakerEngine() {
         }
       };
 
-      if (!Object.keys(loadingModels).length) dl.hidden = true;
+      if (!hooks && !Object.keys(loadingModels).length) dl.hidden = true;
       return true;
     } catch (err) {
       console.warn("Diarization unavailable:", err);
       if (spkWorker) { try { spkWorker.terminate(); } catch {} spkWorker = null; }
       spkReady = false; spkLoading = null;
-      if (!Object.keys(loadingModels).length) dl.hidden = true;
-      setStatusKey("statusDiarUnavailable", { msg: err.message }, true);
+      if (!hooks) {
+        if (!Object.keys(loadingModels).length) dl.hidden = true;
+        setStatusKey("statusDiarUnavailable", { msg: err.message }, true);
+      }
       return false;
     }
   })();
@@ -1633,7 +1656,7 @@ $("clearBtn").onclick = () => {
 };
 
 // ---- Model loading ----
-function ensureModel(i) {
+function ensureModel(i, hooks) {
   const M = MODELS[i];
   if (!M) return Promise.reject(new Error("Unknown model index: " + i));
   if (loadedModels[M.file]) return Promise.resolve();
@@ -1642,17 +1665,20 @@ function ensureModel(i) {
   const p = new Promise((res, rej) => { done = res; fail = rej; });
   loadingModels[M.file] = { p, done, fail };
   (async () => {
-    const dl = $("dl"); dl.hidden = false;
+    const dl = $("dl");
+    if (!hooks) dl.hidden = false;
     const show = (a, b) => {
-      dl.innerHTML = `${esc(tr("statusDownloadingModel", { name: M.name }))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+      if (hooks?.onProgress) hooks.onProgress(a, b);
+      else dl.innerHTML = `${esc(tr("statusDownloadingModel", { name: M.name }))} <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
     };
     try {
       const buf = await fetchModelBytes(M.file, M.mb, show);
-      dl.textContent = tr("statusUnpackingModel", { name: M.name });
+      if (hooks?.onPhase) hooks.onPhase("unpack");
+      else dl.textContent = tr("statusUnpackingModel", { name: M.name });
       worker.postMessage({ type: "model", file: M.file, buf }, [buf]);
     } catch (err) {
       delete loadingModels[M.file];
-      dl.textContent = tr("statusDownloadFailed", { path: BASE + M.file, msg: err.message });
+      if (!hooks) dl.textContent = tr("statusDownloadFailed", { path: BASE + M.file, msg: err.message });
       fail(err);
     }
   })();
@@ -1685,6 +1711,9 @@ function hideSplash(threadsCount) {
   setTimeout(() => { el.classList.add("done"); setTimeout(() => { el.hidden = true; }, 360); }, delay);
 }
 
+let workerReadyResolve = null;
+const workerReadyPromise = new Promise(res => { workerReadyResolve = res; });
+
 // ---- Boot ----
 async function boot() {
   loadState();
@@ -1697,14 +1726,20 @@ async function boot() {
   } catch {}
   setUiLang(savedLang);
 
-  setSplash(20, tr("splashWasm"));
-  lidBoot().catch(err => console.warn("tinylid:", err));
+  // Restore saved dictation note and tab before revealing app
+  loadDictState();
+  let savedTab = "call";
+  try { savedTab = localStorage.getItem("verba.tab") === "dict" ? "dict" : "call"; } catch {}
+  switchTab(savedTab, false);
+
+  setSplash(8, tr("splashWasm"));
+  const lidPromise = lidBoot().catch(err => console.warn("tinylid:", err));
 
   let step = 0;
   const totalSteps = threads > 1 ? 3 : 2;
   const track = (promise, nextKey) => promise.then(res => {
     step++;
-    const pct = 20 + Math.round((step / totalSteps) * 60);
+    const pct = 8 + Math.round((step / totalSteps) * 10);
     setSplash(pct, step < totalSteps ? tr(nextKey) : tr("splashWorker"));
     return res;
   });
@@ -1715,37 +1750,73 @@ async function boot() {
     fetchModelFile(BASE + "tinypar.tpar").then(r => r.arrayBuffer()).then(gunzip).catch(() => null),
     threads > 1 ? track(pickWasm("tinyasr-mt").catch(() => null), "splashWorker") : null,
   ]);
-  setSplash(88, tr("splashWorker"));
+  setSplash(19, tr("splashWorker"));
   worker = engineWorker("worker-src");
   worker.onmessage = onWorker;
   worker.postMessage(
     { type: "init", wasm, vad, para, mt, threads, helper: $("helper-src").textContent },
     [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : [])
   );
-  // Restore saved dictation note and tab
-  loadDictState();
-  let savedTab = "call";
-  try { savedTab = localStorage.getItem("verba.tab") === "dict" ? "dict" : "call"; } catch {}
-  switchTab(savedTab, false);
+  await workerReadyPromise;
+
+  // Preload all ASR models + speaker diarization model right on the splash screen
+  const preloadModel = (idx, pStart, pEnd) => {
+    const M = MODELS[idx];
+    return ensureModel(idx, {
+      onProgress(got, total) {
+        const frac = total > 0 ? Math.min(1, got / total) : 0;
+        const pct = pStart + frac * (pEnd - pStart - 2);
+        setSplash(pct, tr("splashModelProgress", {
+          name: M.name,
+          got: (got / 1e6).toFixed(1),
+          total: (total / 1e6).toFixed(1),
+        }));
+      },
+      onPhase() {
+        setSplash(pEnd - 1, tr("splashModelUnpack", { name: M.name }));
+      },
+    });
+  };
+
+  await preloadModel(0, 20, 50); // EN / RU / UK
+  await preloadModel(1, 50, 80); // PL / CS / SK
+
+  await ensureSpeakerEngine({
+    onProgress(got, total) {
+      const frac = total > 0 ? Math.min(1, got / total) : 0;
+      const pct = 80 + frac * 16;
+      setSplash(pct, tr("splashDiarProgress", {
+        got: (got / 1e6).toFixed(1),
+        total: (total / 1e6).toFixed(1),
+      }));
+    },
+    onPhase() {
+      setSplash(97, tr("splashDiarInit"));
+    },
+  });
+
+  await lidPromise;
+
+  ready = true;
+  $("toggle").disabled = false;
+  $("langMode").disabled = false;
+  $("dictToggle").disabled = false;
+  $("dictLangMode").disabled = false;
+  $("dictFile").disabled = false;
+  $("dictFileLabel").classList.remove("disabled");
+  updateStatePill();
+  setStatusKey("statusReady");
+  setDictStatusKey("dictStatusReady");
+  updateActionButtons();
+  updateDictButtons();
+  hideSplash(workerThreads);
 }
 
 function onWorker(ev) {
   const m = ev.data;
   if (m.type === "ready") {
-    ready = true;
     workerThreads = m.threads || 1;
-    $("toggle").disabled = false;
-    $("langMode").disabled = false;
-    $("dictToggle").disabled = false;
-    $("dictLangMode").disabled = false;
-    $("dictFile").disabled = false;
-    $("dictFileLabel").classList.remove("disabled");
-    updateStatePill();
-    setStatusKey("statusReady");
-    setDictStatusKey("dictStatusReady");
-    updateActionButtons();
-    updateDictButtons();
-    hideSplash(workerThreads);
+    if (workerReadyResolve) { workerReadyResolve(); workerReadyResolve = null; }
   } else if (m.type === "loaded") {
     loadedModels[m.file] = true;
     if (!Object.keys(loadingModels).some(f => f !== m.file && !loadedModels[f])) $("dl").hidden = true;

@@ -29,6 +29,10 @@
       splashWorker: "Starting WebAssembly worker…",
       splashReady: "Ready",
       splashReadyThreads: "Ready · {n} threads",
+      splashModelProgress: "Loading {name}… ({got} / {total} MB)",
+      splashModelUnpack: "Preparing {name}…",
+      splashDiarProgress: "Loading speaker model… ({got} / {total} MB)",
+      splashDiarInit: "Initializing speaker model…",
       splashErr: "Loading failed: {msg}",
       splashRetry: "Retry",
 
@@ -106,7 +110,7 @@
       emptyStep3Title: "3. Click to rename",
       emptyStep3Desc: "Rename Speaker 1, 2… once and every turn updates.",
 
-      statusReady: "Choose your audio sources and click \"Start transcribing\". Models download once on first use.",
+      statusReady: "All models loaded. Click \"Start transcribing\" to begin immediately.",
       statusStopped: "Stopped. Transcript saved locally in your browser.",
       statusChooseSource: "Enable at least one audio source (Participants or You).",
       statusConnecting: "Connecting audio sources…",
@@ -189,6 +193,10 @@
       splashWorker: "Запуск WebAssembly-воркера…",
       splashReady: "Готово",
       splashReadyThreads: "Готово · {n} пот.",
+      splashModelProgress: "Загрузка {name}… ({got} / {total} МБ)",
+      splashModelUnpack: "Подготовка {name}…",
+      splashDiarProgress: "Загрузка модели спикеров… ({got} / {total} МБ)",
+      splashDiarInit: "Инициализация модели спикеров…",
       splashErr: "Ошибка загрузки: {msg}",
       splashRetry: "Повторить загрузку",
 
@@ -266,7 +274,7 @@
       emptyStep3Title: "3. Подпишите имена",
       emptyStep3Desc: "Клик по «Собеседник 1, 2…» обновит все реплики сразу.",
 
-      statusReady: "Выберите источники звука и нажмите «Начать транскрибацию». Модели скачаются при первом запуске.",
+      statusReady: "Все модели загружены. Нажмите «Начать транскрибацию» — запись начнётся мгновенно.",
       statusStopped: "Остановлено. Транскрипт сохранён в браузере.",
       statusChooseSource: "Включите хотя бы один источник звука (Собеседники или Вы).",
       statusConnecting: "Подключение источников звука…",
@@ -349,6 +357,10 @@
       splashWorker: "Spouštění WebAssembly workeru…",
       splashReady: "Připraveno",
       splashReadyThreads: "Připraveno · {n} vláken",
+      splashModelProgress: "Načítání {name}… ({got} / {total} MB)",
+      splashModelUnpack: "Příprava {name}…",
+      splashDiarProgress: "Načítání modelu mluvčích… ({got} / {total} MB)",
+      splashDiarInit: "Inicializace modelu mluvčích…",
       splashErr: "Chyba načítání: {msg}",
       splashRetry: "Zkusit znovu",
 
@@ -426,7 +438,7 @@
       emptyStep3Title: "3. Přejmenujte mluvčí",
       emptyStep3Desc: "Klik na „Mluvčí 1, 2…“ aktualizuje všechny promluvy.",
 
-      statusReady: "Vyberte zdroje zvuku a klikněte na „Spustit přepis“. Modely se stáhnou při prvním použití.",
+      statusReady: "Všechny modely jsou načteny. Klikněte na „Spustit přepis“ — záznam začne okamžitě.",
       statusStopped: "Zastaveno. Přepis je uložen lokálně v prohlížeči.",
       statusChooseSource: "Zapněte alespoň jeden zdroj zvuku (Účastníci nebo Vy).",
       statusConnecting: "Připojování zdrojů zvuku…",
