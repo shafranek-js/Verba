@@ -51,6 +51,7 @@ fs.mkdirSync(modelsDst, { recursive: true });
 
 const manifest = {};
 for (const name of fs.readdirSync(modelsSrc).sort()) {
+  if (name === "chunks.json") continue;
   const src = path.join(modelsSrc, name);
   const st = fs.statSync(src);
   if (!st.isFile()) continue;
