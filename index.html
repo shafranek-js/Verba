@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verba — Local Call Transcript</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fde'/%3E%3Cpath d='M8.5 10.5L16 22.5L23.5 10.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='14.75' y='8.5' width='2.5' height='5' rx='1.25' fill='%23fff' opacity='.85'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D1432A'/%3E%3Cpath d='M8.5 10.5L16 22.5L23.5 10.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='14.75' y='8.5' width='2.5' height='5' rx='1.25' fill='%23fff' opacity='.85'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="web/verba-splash.jpg">
 <script>
 (function () {
@@ -19,6 +19,7 @@
   } catch (e) {}
 })();
 </script>
+<link rel="stylesheet" href="web/fonts/fonts.css">
 <link rel="stylesheet" href="web/verba.css">
 <script src="web/verba-i18n.js"></script>
 </head>
@@ -54,7 +55,7 @@
   </div>
 </div>
 
-<!-- Sticky Frosted Top Bar -->
+<!-- Quiet Editorial Top Bar -->
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand-group" data-i18n-title="brandSub" title="On-device call transcription in your browser — no audio leaves your device.">
@@ -64,47 +65,85 @@
           <rect x="14.6" y="8" width="2.8" height="5.5" rx="1.4" fill="#fff" opacity=".88"/>
         </svg>
       </div>
-      <div class="brand-text">
-        <h1>Verba</h1>
-        <div class="brand-sub" data-i18n="brandTag">Local · Private</div>
-      </div>
+      <span class="brand-wordmark">Verba</span>
     </div>
 
-    <div class="topbar-center">
-      <nav class="mode-tabs" role="tablist" aria-label="Mode">
-        <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-tab="call">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span data-i18n="tabCall">Call</span>
-        </button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-tab="dict">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
-          </svg>
-          <span data-i18n="tabDict">Dictation</span>
-        </button>
-      </nav>
-    </div>
+    <nav class="mode-tabs" role="tablist" aria-label="Mode">
+      <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-tab="call">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span data-i18n="tabCall">Call</span>
+      </button>
+      <button type="button" class="mode-tab" role="tab" aria-selected="false" data-tab="dict">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+        <span data-i18n="tabDict">Dictation</span>
+      </button>
+    </nav>
 
     <div class="topbar-controls">
-      <span id="statePill" class="pill"><span class="dot"></span><span id="stateText" data-i18n="stateLoading">Loading…</span></span>
-      <span id="timer" class="pill" hidden>00:00:00</span>
+      <span id="statePill" class="state-pill"><span class="dot"></span><span id="stateText" class="state-text" data-i18n="stateLoading">Loading…</span></span>
+      <span id="timer" class="timer-mono" hidden>00:00:00</span>
+
+      <span class="topbar-sep" aria-hidden="true"></span>
+
+      <button type="button" id="topCopyBtn" class="ghost-btn" disabled data-i18n-title="copyBtn" title="Copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="topCopyLabel" class="btn-lbl" data-i18n="copyBtn">Copy</span>
+      </button>
+
+      <div class="export-wrap">
+        <button type="button" id="topExportBtn" class="ghost-btn" disabled aria-expanded="false" aria-controls="topExportMenu" data-i18n-title="exportBtn" title="Export">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="btn-lbl" data-i18n="exportBtn">Export</span>
+          <svg class="chev-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="topExportMenu" class="export-menu" hidden>
+          <button type="button" id="topMdBtn" class="export-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span data-i18n="exportMdItem">Markdown (.md)</span>
+          </button>
+          <button type="button" id="topTxtBtn" class="export-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span data-i18n="exportTxtItem">Plain text (.txt)</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" id="topClearBtn" class="ghost-btn danger" disabled data-i18n-title="clearBtn" title="Clear">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </button>
+
+      <span class="topbar-sep" aria-hidden="true"></span>
 
       <button type="button" id="themeToggleBtn" class="icon-btn" data-i18n-title="themeToggleTitle" data-i18n-aria="themeToggleTitle" title="Switch theme" aria-label="Switch theme">
-        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="4"/>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
         </svg>
-        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
       </button>
 
       <div class="settings-wrap">
         <button type="button" id="settingsBtn" class="icon-btn" aria-expanded="false" aria-controls="settingsMenu" data-i18n-title="settingsTitle" data-i18n-aria="settingsTitle" title="Settings" aria-label="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
@@ -122,7 +161,7 @@
             </div>
             <label class="settings-row">
               <span data-i18n="optShowTip">Show call audio tip</span>
-              <span class="switch sm"><input type="checkbox" id="optShowTip" checked></span>
+              <span class="switch"><input type="checkbox" id="optShowTip" checked></span>
             </label>
           </div>
           <div class="settings-divider"></div>
@@ -139,7 +178,7 @@
             </div>
             <label class="settings-row" data-i18n-title="diarTooltip" title="Local WeSpeaker ResNet34-LM (~23.5 MB) separates participants by voice">
               <span data-i18n="diarToggle">Identify speakers (Speaker 1, 2…)</span>
-              <span class="switch sm"><input type="checkbox" id="useDiar" checked></span>
+              <span class="switch"><input type="checkbox" id="useDiar" checked></span>
             </label>
           </div>
         </div>
@@ -148,307 +187,109 @@
   </div>
 </header>
 
-<main class="app-shell">
+<!-- Chromeless Editorial Document Canvas -->
+<main class="doc-canvas">
   <div id="dl" hidden></div>
 
   <!-- TAB 1: CALL -->
   <div id="panelCall" class="tab-panel" role="tabpanel">
-  <!-- Command Dock -->
-  <section class="dock">
-    <button id="toggle" class="dock-btn primary" disabled>
-      <svg id="toggleIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="12" cy="12" r="6"/>
-      </svg>
-      <span id="toggleLabel" data-i18n="startBtn">Start transcribing</span>
-    </button>
+    <div class="doc-header">
+      <input type="text" id="ctxTitle" class="doc-title-input" data-i18n-placeholder="ctxTitlePh" placeholder="Untitled meeting…">
 
-    <div class="lang-select-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-      </svg>
-      <select id="langMode" disabled data-i18n-title="recLangTitle" title="Recognition language (can be changed mid-call)">
-        <option value="auto" data-i18n="autoLang">Auto (CS / EN / RU)</option>
-        <option value="cs">Čeština (cs)</option>
-        <option value="en">English (en)</option>
-        <option value="ru">Русский (ru)</option>
-        <option value="uk">Українська (uk)</option>
-        <option value="pl">Polski (pl)</option>
-        <option value="sk">Slovenčina (sk)</option>
-      </select>
-    </div>
+      <div class="doc-meta">
+        <div class="doc-meta-left">
+          <div id="status" data-i18n="stateLoading">Loading…</div>
+          <div id="lid" hidden></div>
+        </div>
+        <div id="transcriptCount" class="meta-mono"></div>
+      </div>
 
-    <span class="dock-spacer"></span>
-
-    <div class="dock-actions">
-      <button id="copyBtn" class="dock-btn" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-        </svg>
-        <span id="copyLabel" data-i18n="copyBtn">Copy</span>
-      </button>
-      <div class="export-wrap">
-        <button id="callExportBtn" class="dock-btn" disabled aria-expanded="false" aria-controls="callExportMenu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      <details class="ctx-inline">
+        <summary>
+          <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
           </svg>
-          <span data-i18n="exportBtn">Export</span>
-          <svg class="chev-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <span data-i18n="ctxTermsToggle">Names, projects & terms</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
-        </button>
-        <div id="callExportMenu" class="export-menu" hidden>
-          <button type="button" id="mdBtn" class="export-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span data-i18n="exportMdItem">Markdown (.md)</span>
-          </button>
-          <button type="button" id="txtBtn" class="export-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-            </svg>
-            <span data-i18n="exportTxtItem">Plain text (.txt)</span>
-          </button>
+        </summary>
+        <div class="ctx-inline-body">
+          <label for="ctxTerms" data-i18n="ctxTermsLabel">Participant names, projects, acronyms, and domain terms</label>
+          <textarea id="ctxTerms" data-i18n-placeholder="ctxTermsPh" placeholder="e.g., Pavel, Jana, Novák, Kubernetes, JIRA-412, Sprint Review, Verba"></textarea>
+          <div class="ctx-note" data-i18n="ctxNote">Hints apply when sessions start or switch languages; common words are filtered out automatically.</div>
         </div>
+      </details>
+
+      <!-- Collapsible & Dismissible Call Audio Tip (#tipDismiss outside <summary>) -->
+      <div id="tipCard" class="tip-card">
+        <details class="tip-details">
+          <summary>
+            <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span data-i18n="tipLabel">How to capture call audio</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </summary>
+          <div class="tip-body" data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</div>
+        </details>
+        <button type="button" id="tipDismiss" class="tip-close" data-i18n-title="tipDismissAria" data-i18n-aria="tipDismissAria" title="Hide tip" aria-label="Hide tip">×</button>
       </div>
-      <button id="clearBtn" class="dock-btn danger" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-        </svg>
-        <span data-i18n="clearBtn">Clear</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- Compact Audio Sources Bar -->
-  <section class="call-sources-bar">
-    <div id="grpMeeting" class="src-group meeting">
-      <div class="src-icon meeting" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-        </svg>
-      </div>
-      <span class="badge meeting" data-i18n="meetingBadge">Participants</span>
-      <span id="meetStatus" class="src-status" data-i18n="meetingSubIdle">Browser tab or system audio</span>
-      <button id="rejoinMeeting" class="mini-btn" hidden data-i18n="rejoinBtn">Reconnect</button>
-      <span id="langMeeting" class="badge lang" hidden>—</span>
-      <div class="vu-mini" data-i18n-title="vuMeetingTitle" title="Meeting audio level"><i id="vuMeeting"></i></div>
     </div>
 
-    <div class="src-sep" aria-hidden="true"></div>
+    <div id="speakersBar" hidden></div>
 
-    <div id="grpMic" class="src-group mic">
-      <label class="switch sm" data-i18n-aria="toggleMicAria" aria-label="Toggle microphone">
-        <input type="checkbox" id="useMic" checked>
-      </label>
-      <span class="badge mic" data-i18n="micBadge">You</span>
-      <button type="button" id="callMicChip" class="mic-chip" data-i18n-title="micSelectTitle" title="Select microphone">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-        </svg>
-        <span id="callMicLabel" data-i18n="micDefault">Default microphone</span>
-      </button>
-      <span id="langMic" class="badge lang" hidden>—</span>
-      <div class="vu-mini" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuMic"></i></div>
-    </div>
-  </section>
-
-  <!-- Collapsible & Dismissible Call Audio Tip -->
-  <div id="tipCard" class="tip-card">
-    <details class="tip-details">
-      <summary>
-        <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        <span data-i18n="tipLabel">How to capture call audio</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
-      </summary>
-      <div class="tip-body" data-i18n="tipBody">Wear headphones so your mic doesn't echo remote voices. After clicking Start, your browser opens a share popup (video is never recorded — it's only how browsers unlock audio). For desktop Teams / Telegram / Zoom: switch to the "Entire Screen" tab (not "Window"), click your monitor, turn on "Share system audio" at the bottom, and click Share. For browser calls: select the call tab and keep "Share tab audio" checked.</div>
-    </details>
-    <button type="button" id="tipDismiss" class="tip-close" data-i18n-title="tipDismissAria" data-i18n-aria="tipDismissAria" title="Hide tip" aria-label="Hide tip">×</button>
-  </div>
-
-  <!-- Context Biasing -->
-  <details class="ctx">
-    <summary>
-      <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-      </svg>
-      <span data-i18n="ctxSummary">Meeting context: topic, names, terms</span>
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-    </summary>
-    <div class="ctx-grid">
-      <label>
-        <span data-i18n="ctxTitleLabel">Meeting title (used in .md export header and model hints)</span>
-        <input type="text" id="ctxTitle" data-i18n-placeholder="ctxTitlePh" placeholder="e.g., Weekly Sync — Product Roadmap">
-      </label>
-      <label>
-        <span data-i18n="ctxTermsLabel">Participant names, projects, acronyms, and domain terms</span>
-        <textarea id="ctxTerms" data-i18n-placeholder="ctxTermsPh" placeholder="e.g., Pavel, Jana, Novák, Kubernetes, JIRA-412, Sprint Review, Verba"></textarea>
-      </label>
-      <div class="ctx-note" data-i18n="ctxNote">Hints apply when sessions start or switch languages; common words are filtered out automatically.</div>
-    </div>
-  </details>
-
-  <div class="meta-row">
-    <div id="status" data-i18n="stateLoading">Loading…</div>
-    <div id="lid" hidden></div>
-  </div>
-  <div id="speakersBar" hidden></div>
-
-  <!-- Transcript Stage -->
-  <section class="transcript-stage">
-    <div class="stage-head">
-      <div class="stage-title">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-        </svg>
-        <span data-i18n="transcriptHeading">Transcript</span>
-      </div>
-      <div id="transcriptCount" class="stage-stats"></div>
-    </div>
-
-    <div id="transcript">
+    <section id="transcript" aria-live="polite">
       <div id="emptyState">
-        <div class="empty-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/>
-          </svg>
-        </div>
         <h2 class="empty-title" data-i18n="emptyTitle">Ready when you are</h2>
         <p class="empty-sub" data-i18n="emptySub">Your live transcript will appear here with timestamps, speaker separation, and automatic browser draft saving.</p>
-        <div class="empty-steps">
-          <div class="step-card">
-            <strong data-i18n="emptyStep1Title">1. Use headphones</strong>
+        <div class="empty-notes">
+          <div class="empty-note">
+            <span class="note-num">01</span>
+            <strong data-i18n="emptyStep1Title">Use headphones</strong>
             <span data-i18n="emptyStep1Desc">Prevents your mic from echoing remote speakers.</span>
           </div>
-          <div class="step-card">
-            <strong data-i18n="emptyStep2Title">2. Allow audio in the popup</strong>
+          <div class="empty-note">
+            <span class="note-num">02</span>
+            <strong data-i18n="emptyStep2Title">Allow audio in the popup</strong>
             <span data-i18n="emptyStep2Desc">Desktop apps: "Entire Screen" tab + "Share system audio" at bottom. Browser calls: pick the call tab + "Share tab audio".</span>
           </div>
-          <div class="step-card">
-            <strong data-i18n="emptyStep3Title">3. Click to rename</strong>
+          <div class="empty-note">
+            <span class="note-num">03</span>
+            <strong data-i18n="emptyStep3Title">Click to rename</strong>
             <span data-i18n="emptyStep3Desc">Rename Speaker 1, 2… once and every turn updates.</span>
           </div>
         </div>
       </div>
       <div id="entriesEl"></div>
       <div id="liveBox" hidden></div>
-    </div>
+    </section>
 
-    <button id="jumpBottom" hidden data-i18n="jumpBottom">↓ Latest</button>
-  </section>
+    <button type="button" id="jumpBottom" hidden data-i18n="jumpBottom">↓ Latest</button>
   </div><!-- /panelCall -->
 
   <!-- TAB 2: DICTATION -->
   <div id="panelDict" class="tab-panel" role="tabpanel" hidden>
-    <section class="dock">
-      <button id="dictToggle" class="dock-btn primary" disabled>
-        <svg id="dictToggleIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="12" r="6"/>
-        </svg>
-        <span id="dictToggleLabel" data-i18n="dictStartBtn">Start dictating</span>
-      </button>
-
-      <div class="lang-select-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-        </svg>
-        <select id="dictLangMode" disabled data-i18n-title="recLangTitle" title="Recognition language (can be changed mid-call)">
-          <option value="auto" data-i18n="autoLang">Auto (CS / EN / RU)</option>
-          <option value="cs">Čeština (cs)</option>
-          <option value="en">English (en)</option>
-          <option value="ru">Русский (ru)</option>
-          <option value="uk">Українська (uk)</option>
-          <option value="pl">Polski (pl)</option>
-          <option value="sk">Slovenčina (sk)</option>
-        </select>
-      </div>
-
-      <label id="dictFileLabel" class="dock-btn file-label disabled">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-        <span data-i18n="dictFileBtn">Transcribe file…</span>
-        <input type="file" id="dictFile" accept="audio/*,video/*" hidden disabled>
-      </label>
-
-      <span class="dock-spacer"></span>
-
-      <div class="dock-actions">
-        <button id="dictCopyBtn" class="dock-btn" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-          </svg>
-          <span id="dictCopyLabel" data-i18n="copyBtn">Copy</span>
-        </button>
-        <div class="export-wrap">
-          <button id="dictExportBtn" class="dock-btn" disabled aria-expanded="false" aria-controls="dictExportMenu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span data-i18n="exportBtn">Export</span>
-            <svg class="chev-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
-          </button>
-          <div id="dictExportMenu" class="export-menu" hidden>
-            <button type="button" id="dictMdBtn" class="export-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-              <span data-i18n="exportMdItem">Markdown (.md)</span>
-            </button>
-            <button type="button" id="dictTxtBtn" class="export-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-              </svg>
-              <span data-i18n="exportTxtItem">Plain text (.txt)</span>
-            </button>
-          </div>
+    <div class="doc-header">
+      <div class="doc-title-row">
+        <h1 class="doc-title-heading" data-i18n="dictSheetTitle">Dictation</h1>
+        <div class="doc-title-tools">
+          <span id="dictStats" class="meta-mono"></span>
+          <button type="button" id="dictNewParaBtn" class="mini-btn" data-i18n="dictNewParaBtn">New paragraph</button>
         </div>
-        <button id="dictClearBtn" class="dock-btn danger" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-          </svg>
-          <span data-i18n="clearBtn">Clear</span>
-        </button>
       </div>
-    </section>
-
-    <div class="dict-meta-bar">
-      <div id="dictStatus" data-i18n="stateLoading">Loading…</div>
-      <div class="dict-meta-right">
-        <button type="button" id="dictMicChip" class="mic-chip" data-i18n-title="micSelectTitle" title="Select microphone">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          </svg>
-          <span id="dictMicLabel" data-i18n="micDefault">Default microphone</span>
-        </button>
-        <div class="vu-mini" data-i18n-title="vuMicTitle" title="Microphone level"><i id="vuDict"></i></div>
-        <span id="langDict" class="badge lang" hidden>—</span>
-        <div id="dictLid" hidden></div>
+      <div class="doc-meta">
+        <div class="doc-meta-left">
+          <div id="dictStatus" data-i18n="stateLoading">Loading…</div>
+          <div id="dictLid" hidden></div>
+        </div>
+        <span id="langDict" class="lang-tag" hidden>—</span>
       </div>
     </div>
 
     <section id="noteStage" class="note-stage">
-      <div class="stage-head">
-        <div class="stage-title">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-          <span data-i18n="dictNoteHeading">Note</span>
-        </div>
-        <div class="stage-head-right">
-          <span id="dictStats" class="stage-stats"></span>
-          <button type="button" id="dictNewParaBtn" class="mini-btn" data-i18n="dictNewParaBtn">New paragraph</button>
-        </div>
-      </div>
-
       <div id="dictFileBar" hidden>
         <span id="dictFileBarText"></span>
         <progress id="dictFileProg" value="0" max="1"></progress>
@@ -462,7 +303,7 @@
       <textarea id="dictEditor" data-i18n-placeholder="dictPlaceholder" placeholder="Click &quot;Start dictating&quot; and speak into your microphone, or drop an audio/video voice message here. You can also edit text directly…"></textarea>
 
       <div id="dropOverlay" class="drop-overlay" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
         </svg>
         <span data-i18n="dictDropHint">Drop audio or video file to transcribe (.ogg, .mp3, .m4a, .wav, .mp4)</span>
@@ -470,6 +311,94 @@
     </section>
   </div><!-- /panelDict -->
 </main>
+
+<!-- Floating Studio Transport Dock -->
+<div class="transport-dock" role="region" aria-label="Recording controls">
+  <!-- Primary Record/Stop CTA (switches with active tab) -->
+  <button type="button" id="toggle" class="rec-btn" disabled>
+    <svg id="toggleIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="12" r="7"/>
+    </svg>
+    <span id="toggleLabel" data-i18n="startBtn">Start transcribing</span>
+  </button>
+
+  <button type="button" id="dictToggle" class="rec-btn" hidden disabled>
+    <svg id="dictToggleIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="12" r="7"/>
+    </svg>
+    <span id="dictToggleLabel" data-i18n="dictStartBtn">Start dictating</span>
+  </button>
+
+  <!-- Live Audio Waveform Canvas -->
+  <div class="wave-wrap" aria-hidden="true">
+    <canvas id="waveCanvas" width="216" height="64"></canvas>
+  </div>
+
+  <!-- Recognition Language Selector (per active tab) -->
+  <div id="langWrapCall" class="dock-select-wrap">
+    <select id="langMode" disabled data-i18n-title="recLangTitle" title="Recognition language (can be changed mid-call)">
+      <option value="auto" data-i18n="autoLang">Auto · CS/EN/RU</option>
+      <option value="cs">Čeština (cs)</option>
+      <option value="en">English (en)</option>
+      <option value="ru">Русский (ru)</option>
+      <option value="uk">Українська (uk)</option>
+      <option value="pl">Polski (pl)</option>
+      <option value="sk">Slovenčina (sk)</option>
+    </select>
+  </div>
+
+  <div id="langWrapDict" class="dock-select-wrap" hidden>
+    <select id="dictLangMode" disabled data-i18n-title="recLangTitle" title="Recognition language (can be changed mid-call)">
+      <option value="auto" data-i18n="autoLang">Auto · CS/EN/RU</option>
+      <option value="cs">Čeština (cs)</option>
+      <option value="en">English (en)</option>
+      <option value="ru">Русский (ru)</option>
+      <option value="uk">Українська (uk)</option>
+      <option value="pl">Polski (pl)</option>
+      <option value="sk">Slovenčina (sk)</option>
+    </select>
+  </div>
+
+  <span class="dock-divider" aria-hidden="true"></span>
+
+  <!-- Call-mode contextual controls -->
+  <div id="dockCall" class="dock-context">
+    <div id="grpMic" class="dock-mic-group">
+      <label class="switch" data-i18n-aria="toggleMicAria" aria-label="Toggle microphone">
+        <input type="checkbox" id="useMic" checked>
+      </label>
+      <button type="button" id="callMicChip" class="mic-chip" data-i18n-title="micSelectTitle" title="Select microphone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        </svg>
+        <span id="callMicLabel" data-i18n="micDefault">Default microphone</span>
+      </button>
+      <span id="langMic" class="lang-tag" hidden>—</span>
+    </div>
+    <div id="grpMeeting" class="dock-meet-meta">
+      <span id="meetStatus" class="meet-dot-label" data-i18n="meetingBadge">Participants</span>
+      <button type="button" id="rejoinMeeting" class="mini-btn" hidden data-i18n="rejoinBtn">Reconnect</button>
+      <span id="langMeeting" class="lang-tag" hidden>—</span>
+    </div>
+  </div>
+
+  <!-- Dictation-mode contextual controls -->
+  <div id="dockDict" class="dock-context" hidden>
+    <label id="dictFileLabel" class="file-btn disabled">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span data-i18n="dictFileBtn">Transcribe file…</span>
+      <input type="file" id="dictFile" accept="audio/*,video/*" hidden disabled>
+    </label>
+    <button type="button" id="dictMicChip" class="mic-chip" data-i18n-title="micSelectTitle" title="Select microphone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      </svg>
+      <span id="dictMicLabel" data-i18n="micDefault">Default microphone</span>
+    </button>
+  </div>
+</div>
 
 <script id="threads-src" type="text/plain">
 // Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
@@ -782,6 +711,7 @@ function setTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("verba.theme", next); } catch {}
+  if (typeof drawWaveFrame === "function") drawWaveFrame();
 }
 
 let workerThreads = 1;
@@ -803,23 +733,30 @@ function updateStatePill() {
 function updateToggleVisual() {
   const btn = $("toggle"), icon = $("toggleIcon"), label = $("toggleLabel");
   if (active) {
-    btn.classList.remove("primary");
     btn.classList.add("on");
-    icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+    icon.innerHTML = '<rect x="5" y="5" width="14" height="14" rx="2.5"/>';
     label.textContent = tr("stopBtn");
   } else {
     btn.classList.remove("on");
-    btn.classList.add("primary");
-    icon.innerHTML = '<circle cx="12" cy="12" r="6"/>';
+    icon.innerHTML = '<circle cx="12" cy="12" r="7"/>';
     label.textContent = tr("startBtn");
   }
 }
 function updateMeetStatusText() {
   const el = $("meetStatus");
-  if (meetStatusMode.kind === "connected") el.textContent = tr("meetingConnected", { label: meetStatusMode.label });
-  else if (meetStatusMode.kind === "ended") el.textContent = tr("meetingEnded");
-  else if (meetStatusMode.kind === "failed") el.textContent = tr("meetingNotConnected");
-  else el.textContent = tr("meetingSubIdle");
+  if (meetStatusMode.kind === "connected") {
+    el.textContent = meetStatusMode.label || tr("meetingBadge");
+    el.title = tr("meetingConnected", { label: meetStatusMode.label });
+  } else if (meetStatusMode.kind === "ended") {
+    el.textContent = tr("meetingEnded");
+    el.title = tr("meetingEnded");
+  } else if (meetStatusMode.kind === "failed") {
+    el.textContent = tr("meetingNotConnected");
+    el.title = tr("meetingNotConnected");
+  } else {
+    el.textContent = tr("meetingBadge");
+    el.title = tr("meetingSubIdle");
+  }
 }
 
 function setUiLang(lang) {
@@ -890,8 +827,10 @@ function setSettingsOpen(open) {
 }
 function closeAllMenus() {
   setSettingsOpen(false);
-  if ($("callExportMenu")) { $("callExportMenu").hidden = true; $("callExportBtn").setAttribute("aria-expanded", "false"); }
-  if ($("dictExportMenu")) { $("dictExportMenu").hidden = true; $("dictExportBtn").setAttribute("aria-expanded", "false"); }
+  if ($("topExportMenu")) {
+    $("topExportMenu").hidden = true;
+    $("topExportBtn").setAttribute("aria-expanded", "false");
+  }
 }
 $("settingsBtn").addEventListener("click", ev => {
   ev.stopPropagation();
@@ -900,20 +839,18 @@ $("settingsBtn").addEventListener("click", ev => {
   setSettingsOpen(willOpen);
 });
 $("settingsMenu").addEventListener("click", ev => ev.stopPropagation());
-for (const [btnId, menuId] of [["callExportBtn", "callExportMenu"], ["dictExportBtn", "dictExportMenu"]]) {
-  $(btnId).addEventListener("click", ev => {
-    ev.stopPropagation();
-    if ($(btnId).disabled) return;
-    const willOpen = $(menuId).hidden;
-    closeAllMenus();
-    $(menuId).hidden = !willOpen;
-    $(btnId).setAttribute("aria-expanded", String(willOpen));
-  });
-  $(menuId).addEventListener("click", ev => {
-    ev.stopPropagation();
-    if (ev.target.closest(".export-item")) closeAllMenus();
-  });
-}
+$("topExportBtn").addEventListener("click", ev => {
+  ev.stopPropagation();
+  if ($("topExportBtn").disabled) return;
+  const willOpen = $("topExportMenu").hidden;
+  closeAllMenus();
+  $("topExportMenu").hidden = !willOpen;
+  $("topExportBtn").setAttribute("aria-expanded", String(willOpen));
+});
+$("topExportMenu").addEventListener("click", ev => {
+  ev.stopPropagation();
+  if (ev.target.closest(".export-item")) closeAllMenus();
+});
 document.addEventListener("click", closeAllMenus);
 document.addEventListener("keydown", ev => {
   if (ev.key === "Escape") closeAllMenus();
@@ -1161,6 +1098,14 @@ function switchTab(tab, persist = true) {
   });
   $("panelCall").hidden = next !== "call";
   $("panelDict").hidden = next !== "dict";
+  $("toggle").hidden = next !== "call";
+  $("dictToggle").hidden = next !== "dict";
+  $("langWrapCall").hidden = next !== "call";
+  $("langWrapDict").hidden = next !== "dict";
+  $("dockCall").hidden = next !== "call";
+  $("dockDict").hidden = next !== "dict";
+  updateTopDocActions();
+  if (typeof drawWaveFrame === "function") drawWaveFrame();
 }
 document.querySelectorAll("[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -1406,12 +1351,20 @@ function appendWords(prevText, ws) {
 function wordsToText(ws) { return appendWords("", ws); }
 
 // ---- Rendering ----
+function updateTopDocActions() {
+  const isCall = currentTab === "call";
+  const has = isCall ? entries.length > 0 : $("dictEditor").value.trim().length > 0;
+  const busy = isCall ? active : dictActive;
+  $("topCopyBtn").disabled = !has;
+  $("topExportBtn").disabled = !has;
+  if (!has) {
+    $("topExportMenu").hidden = true;
+    $("topExportBtn").setAttribute("aria-expanded", "false");
+  }
+  $("topClearBtn").disabled = !has && !busy;
+}
 function updateActionButtons() {
-  const has = entries.length > 0;
-  $("copyBtn").disabled = !has;
-  $("callExportBtn").disabled = !has;
-  if (!has) { $("callExportMenu").hidden = true; $("callExportBtn").setAttribute("aria-expanded", "false"); }
-  $("clearBtn").disabled = !has && !active;
+  updateTopDocActions();
 }
 function updateTranscriptStats() {
   const el = $("transcriptCount");
@@ -1441,40 +1394,48 @@ function renderEntries() {
     const spk = e.ch === "meeting" && e.speakerId ? getSpeaker(e.speakerId) : null;
     const spkCls = spk ? `spk-${spk.colorIdx % 6}` : e.ch;
 
-    const turn = document.createElement("div");
+    const turn = document.createElement("article");
     turn.className = "turn " + e.ch + (spk ? " " + spkCls : "");
 
-    const head = document.createElement("div");
-    head.className = "turn-head";
+    const meta = document.createElement("div");
+    meta.className = "turn-meta";
 
-    const sp = document.createElement("span");
-    sp.className = "badge " + spkCls + (spk ? " renameable" : "");
-    sp.textContent = spk ? speakerDisplayName(spk) : channelBadgeLabel(e.ch);
+    const sp = document.createElement(spk ? "button" : "span");
+    if (spk) sp.type = "button";
+    sp.className = "turn-speaker " + spkCls + (spk ? " renameable" : "");
+    const dot = document.createElement("span");
+    dot.className = "spk-dot";
+    const nm = document.createElement("span");
+    nm.textContent = spk ? speakerDisplayName(spk) : channelBadgeLabel(e.ch);
+    sp.append(dot, nm);
     if (spk) { sp.title = tr("renameTooltip"); sp.onclick = () => renameSpeaker(spk.id); }
-    head.appendChild(sp);
+    meta.appendChild(sp);
+
+    const sub = document.createElement("div");
+    sub.className = "turn-sub";
+    const tm = document.createElement("span");
+    tm.textContent = fmtClock(e.ts);
+    sub.appendChild(tm);
+    if (e.lang) {
+      const lg = document.createElement("span");
+      lg.className = "turn-lang";
+      lg.textContent = e.lang;
+      sub.appendChild(lg);
+    }
+    meta.appendChild(sub);
 
     if (e.speakerPending) {
       const pend = document.createElement("span");
       pend.className = "turn-pending";
       pend.textContent = tr("voicePending");
-      head.appendChild(pend);
+      meta.appendChild(pend);
     }
-    if (e.lang) {
-      const lg = document.createElement("span");
-      lg.className = "badge lang";
-      lg.textContent = e.lang;
-      head.appendChild(lg);
-    }
-    const tm = document.createElement("span");
-    tm.className = "turn-time";
-    tm.textContent = `${fmtClock(e.ts)} · +${fmtRel(e.relSec || 0)}`;
-    head.appendChild(tm);
 
     const txt = document.createElement("div");
     txt.className = "turn-text";
     txt.textContent = e.text;
 
-    turn.append(head, txt);
+    turn.append(meta, txt);
     box.appendChild(turn);
   }
   updateActionButtons();
@@ -1492,13 +1453,19 @@ function renderLive() {
     const row = document.createElement("div");
     row.className = "live-row";
 
+    const meta = document.createElement("div");
+    meta.className = "live-row-meta";
+
     const eq = document.createElement("span");
     eq.className = "eq"; eq.setAttribute("aria-hidden", "true");
     eq.innerHTML = "<i></i><i></i><i></i>";
 
     const sp = document.createElement("span");
-    sp.className = "badge " + ch;
-    sp.textContent = channelBadgeLabel(ch);
+    sp.className = "turn-speaker " + ch;
+    const dot = document.createElement("span"); dot.className = "spk-dot";
+    const nm = document.createElement("span"); nm.textContent = channelBadgeLabel(ch);
+    sp.append(dot, nm);
+    meta.append(eq, sp);
 
     const body = document.createElement("div");
     body.className = "live-text";
@@ -1512,7 +1479,7 @@ function renderLive() {
       tSpan.textContent = tailText;
       body.appendChild(tSpan);
     }
-    row.append(eq, sp, body);
+    row.append(meta, body);
     liveBox.appendChild(row);
   }
   liveBox.hidden = !any;
@@ -1520,16 +1487,20 @@ function renderLive() {
   maybeScrollBottom();
 }
 function maybeScrollBottom() {
-  if (!autoScroll) return;
-  const el = $("transcript");
-  el.scrollTop = el.scrollHeight;
+  if (!autoScroll || currentTab !== "call") return;
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "auto" });
 }
-$("transcript").addEventListener("scroll", () => {
-  const el = $("transcript");
-  autoScroll = el.scrollTop + el.clientHeight >= el.scrollHeight - 48;
-  $("jumpBottom").hidden = autoScroll;
-});
-$("jumpBottom").onclick = () => { autoScroll = true; $("jumpBottom").hidden = true; maybeScrollBottom(); };
+window.addEventListener("scroll", () => {
+  if (currentTab !== "call") { $("jumpBottom").hidden = true; return; }
+  const dist = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+  autoScroll = dist < 120;
+  $("jumpBottom").hidden = autoScroll || entries.length < 2;
+}, { passive: true });
+$("jumpBottom").onclick = () => {
+  autoScroll = true;
+  $("jumpBottom").hidden = true;
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+};
 
 function extractMeetingSlice(ws) {
   const st = CH.meeting;
@@ -1638,23 +1609,50 @@ function exportStem() {
   const d = entries.length ? new Date(entries[0].ts) : new Date();
   return `verba-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
 }
-$("copyBtn").onclick = async () => {
+$("topCopyBtn").onclick = async () => {
+  const isCall = currentTab === "call";
   try {
-    await navigator.clipboard.writeText(buildPlainText());
-    const lbl = $("copyLabel");
+    const text = isCall ? buildPlainText() : $("dictEditor").value;
+    await navigator.clipboard.writeText(text);
+    const lbl = $("topCopyLabel");
     lbl.textContent = tr("copiedBtn") + " ✓";
     setTimeout(() => lbl.textContent = tr("copyBtn"), 1500);
-  } catch (err) { setStatusKey("statusCopyErr", { msg: err.message }, true); }
+  } catch (err) {
+    if (isCall) setStatusKey("statusCopyErr", { msg: err.message }, true);
+    else setDictStatusKey("statusCopyErr", { msg: err.message }, true);
+  }
 };
-$("mdBtn").onclick = () => downloadFile(exportStem() + ".md", buildMarkdown(), "text/markdown;charset=utf-8");
-$("txtBtn").onclick = () => downloadFile(exportStem() + ".txt", buildPlainText(), "text/plain;charset=utf-8");
-$("clearBtn").onclick = () => {
-  if (entries.length && !confirm(tr("clearConfirm"))) return;
-  entries = []; speakers = []; lastMeetingSpeakerId = null;
-  for (const k of Object.keys(pendingDiarMeta)) delete pendingDiarMeta[k];
-  CH.meeting.open = []; CH.meeting.tail = [];
-  CH.mic.open = []; CH.mic.tail = [];
-  saveState(); renderSpeakersBar(); renderEntries(); renderLive();
+$("topMdBtn").onclick = () => {
+  if (currentTab === "call") {
+    downloadFile(exportStem() + ".md", buildMarkdown(), "text/markdown;charset=utf-8");
+  } else {
+    const content = `# ${tr("dictExportTitle")}\n\n${$("dictEditor").value.trim()}\n`;
+    downloadFile(noteStem() + ".md", content, "text/markdown;charset=utf-8");
+  }
+};
+$("topTxtBtn").onclick = () => {
+  if (currentTab === "call") {
+    downloadFile(exportStem() + ".txt", buildPlainText(), "text/plain;charset=utf-8");
+  } else {
+    downloadFile(noteStem() + ".txt", $("dictEditor").value.trim() + "\n", "text/plain;charset=utf-8");
+  }
+};
+$("topClearBtn").onclick = () => {
+  if (currentTab === "call") {
+    if (entries.length && !confirm(tr("clearConfirm"))) return;
+    entries = []; speakers = []; lastMeetingSpeakerId = null;
+    for (const k of Object.keys(pendingDiarMeta)) delete pendingDiarMeta[k];
+    CH.meeting.open = []; CH.meeting.tail = [];
+    CH.mic.open = []; CH.mic.tail = [];
+    saveState(); renderSpeakersBar(); renderEntries(); renderLive();
+  } else {
+    if ($("dictEditor").value.trim() && !confirm(tr("dictClearConfirm"))) return;
+    $("dictEditor").value = "";
+    dictBaseText = "";
+    CH.dict.open = []; CH.dict.tail = [];
+    renderDictLive();
+    saveDictState(); updateDictStats(); updateDictButtons();
+  }
 };
 
 // ---- Model loading ----
@@ -1811,6 +1809,7 @@ async function boot() {
   setDictStatusKey("dictStatusReady");
   updateActionButtons();
   updateDictButtons();
+  drawWaveFrame();
   hideSplash(workerThreads);
 }
 
@@ -2057,13 +2056,93 @@ function closeChannelCapture(st) {
   st.vuLevel = 0; setVuBar(st.ch, 0);
 }
 
+// ---- Live Canvas Audio Waveform ----
+const WAVE_COUNT = 34;
+const waveBars = new Float32Array(WAVE_COUNT);
+const waveSources = new Uint8Array(WAVE_COUNT); // 0 = idle, 1 = meeting, 2 = mic/dict
+let waveRaf = null;
+let waveLastPush = 0;
+
+function drawWaveFrame() {
+  const canvas = $("waveCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cs = getComputedStyle(document.documentElement);
+  const idleCol = cs.getPropertyValue("--faint").trim() || "#888";
+  const meetCol = cs.getPropertyValue("--accent").trim() || "#D1432A";
+  const micCol = cs.getPropertyValue("--ok").trim() || "#3a8f63";
+
+  const step = w / WAVE_COUNT;
+  const barW = Math.max(2.5, step * 0.48);
+  const cy = h / 2;
+  const recording = active || dictActive;
+
+  for (let i = 0; i < WAVE_COUNT; i++) {
+    const amp = recording ? waveBars[i] : 0;
+    const bh = Math.max(4, amp * (h - 10));
+    const x = i * step + (step - barW) / 2;
+    const y = cy - bh / 2;
+
+    if (!recording || amp < 0.04) {
+      ctx.fillStyle = idleCol;
+      ctx.globalAlpha = 0.38;
+    } else if (waveSources[i] === 1) {
+      ctx.fillStyle = meetCol;
+      ctx.globalAlpha = 0.92;
+    } else {
+      ctx.fillStyle = micCol;
+      ctx.globalAlpha = 0.92;
+    }
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, barW, bh, barW / 2);
+    else ctx.rect(x, y, barW, bh);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function tickWave() {
+  if (!active && !dictActive) {
+    waveBars.fill(0);
+    waveSources.fill(0);
+    drawWaveFrame();
+    waveRaf = null;
+    return;
+  }
+  const now = performance.now();
+  if (now - waveLastPush > 55) {
+    waveLastPush = now;
+    const mLvl = CH.meeting.active ? CH.meeting.vuLevel : 0;
+    const micLvl = currentTab === "dict"
+      ? (CH.dict.active ? CH.dict.vuLevel : 0)
+      : (CH.mic.active ? CH.mic.vuLevel : 0);
+    const dom = Math.max(mLvl, micLvl);
+    const db = 20 * Math.log10(Math.max(dom, 1e-5));
+    const norm = Math.max(0.05, Math.min(1, (db + 52) / 42));
+    for (let i = 0; i < WAVE_COUNT - 1; i++) {
+      waveBars[i] = waveBars[i + 1];
+      waveSources[i] = waveSources[i + 1];
+    }
+    waveBars[WAVE_COUNT - 1] = norm;
+    waveSources[WAVE_COUNT - 1] = mLvl >= micLvl && mLvl > 0.002 ? 1 : 2;
+  }
+  drawWaveFrame();
+  waveRaf = requestAnimationFrame(tickWave);
+}
+
+function startWaveLoop() {
+  if (waveRaf) return;
+  waveLastPush = performance.now();
+  waveRaf = requestAnimationFrame(tickWave);
+}
+
 function setVuBar(ch, rms) {
-  const el = $(ch === "meeting" ? "vuMeeting" : (ch === "dict" ? "vuDict" : "vuMic"));
-  if (!el) return;
-  const db = 20 * Math.log10(Math.max(rms, 1e-5));
-  const pct = Math.max(0, Math.min(100, (db + 55) / 50 * 100));
-  el.style.width = pct.toFixed(1) + "%";
-  el.style.background = pct > 88 ? "var(--vu-warn)" : "linear-gradient(90deg, var(--vu-ok-1) 0%, var(--vu-ok-2) 100%)";
+  if (active || dictActive) startWaveLoop();
+  else if (rms === 0) drawWaveFrame();
 }
 
 async function openDisplayAudio(onData, onEnded) {
@@ -2315,6 +2394,7 @@ async function startMeeting() {
     active = true;
     if (!entries.length) meetingStartMs = Date.now();
     startTimer();
+    startWaveLoop();
     updateToggleVisual();
     updateStatePill();
     $("toggle").disabled = false;
@@ -2435,21 +2515,17 @@ function updateDictStats() {
   el.textContent = `${wLabel} · ${cLabel}`;
 }
 function updateDictButtons() {
-  const has = $("dictEditor").value.trim().length > 0;
-  $("dictCopyBtn").disabled = !has;
-  $("dictExportBtn").disabled = !has;
-  if (!has) { $("dictExportMenu").hidden = true; $("dictExportBtn").setAttribute("aria-expanded", "false"); }
-  $("dictClearBtn").disabled = !has && !dictActive;
+  updateTopDocActions();
 }
 function updateDictToggleVisual() {
   const btn = $("dictToggle"), icon = $("dictToggleIcon"), label = $("dictToggleLabel");
   if (dictActive) {
-    btn.classList.remove("primary"); btn.classList.add("on");
-    icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+    btn.classList.add("on");
+    icon.innerHTML = '<rect x="5" y="5" width="14" height="14" rx="2.5"/>';
     label.textContent = tr("dictStopBtn");
   } else {
-    btn.classList.remove("on"); btn.classList.add("primary");
-    icon.innerHTML = '<circle cx="12" cy="12" r="6"/>';
+    btn.classList.remove("on");
+    icon.innerHTML = '<circle cx="12" cy="12" r="7"/>';
     label.textContent = tr("dictStartBtn");
   }
 }
@@ -2515,33 +2591,10 @@ $("dictNewParaBtn").onclick = () => {
   ed.setSelectionRange(ed.value.length, ed.value.length);
   saveDictState(); updateDictStats(); updateDictButtons();
 };
-$("dictCopyBtn").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($("dictEditor").value);
-    const lbl = $("dictCopyLabel");
-    lbl.textContent = tr("copiedBtn") + " ✓";
-    setTimeout(() => lbl.textContent = tr("copyBtn"), 1500);
-  } catch (err) { setDictStatusKey("statusCopyErr", { msg: err.message }, true); }
-};
 function noteStem() {
   const d = new Date();
   return `verba-note-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
 }
-$("dictMdBtn").onclick = () => {
-  const content = `# ${tr("dictExportTitle")}\n\n${$("dictEditor").value.trim()}\n`;
-  downloadFile(noteStem() + ".md", content, "text/markdown;charset=utf-8");
-};
-$("dictTxtBtn").onclick = () => {
-  downloadFile(noteStem() + ".txt", $("dictEditor").value.trim() + "\n", "text/plain;charset=utf-8");
-};
-$("dictClearBtn").onclick = () => {
-  if ($("dictEditor").value.trim() && !confirm(tr("dictClearConfirm"))) return;
-  $("dictEditor").value = "";
-  dictBaseText = "";
-  CH.dict.open = []; CH.dict.tail = [];
-  renderDictLive();
-  saveDictState(); updateDictStats(); updateDictButtons();
-};
 
 async function startDictation() {
   if (fileBusy || !ready) return;
@@ -2584,6 +2637,7 @@ async function startDictation() {
     st.active = true; st.ring.clear(); st.newSpeechSamples = 0; st.lastLidAt = 0;
     dictBaseText = $("dictEditor").value;
     dictActive = true;
+    startWaveLoop();
     startWorkerSession("dict", initLang);
     updateStreamingCards();
     updateDictToggleVisual();
