@@ -9,7 +9,7 @@ Verba Desktop Companion is a local, on-device Windows x64 speech transcription a
 ## Quick Start
 1. **Verify the ZIP SHA-256** against `SHA256SUMS.txt` before extracting:
    ```powershell
-   certutil -hashfile Verba-0.8.12-win-x64-portable.zip SHA256
+   certutil -hashfile Verba-0.8.13-win-x64-portable.zip SHA256
    ```
 2. **Extract** the full archive to any local folder (paths containing spaces are supported).
 3. **Run `Verba.exe`.**

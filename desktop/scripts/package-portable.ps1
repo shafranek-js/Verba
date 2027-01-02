@@ -12,14 +12,14 @@ param(
     [string]$OutDir = '',
     [string]$SdkRoot = '',
     [string]$NodeExe = '',
-    [string]$Version = '0.8.12',
+    [string]$Version = '0.8.13',
     [string]$Label = 'release-review'
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M92\publish' }
-if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M92-release-review' }
+if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M93\publish' }
+if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M93-release-review' }
 if (-not $SdkRoot)  { $SdkRoot  = Join-Path $RepoRoot 'desktop\.local\sdk' }
 if (-not $NodeExe)  { $NodeExe  = Join-Path $RepoRoot 'desktop\.local\node\node.exe' }
 

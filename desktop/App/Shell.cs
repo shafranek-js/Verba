@@ -8,7 +8,8 @@ namespace Verba;
 
 sealed partial class Shell:Window
 {
-    readonly Controller host=new(()=>Environment.TickCount64,new()){
+    readonly Controller host;
+    static Controller MakeController()=>new(()=>Environment.TickCount64,new()){
         Recheck=choice=>SourceProfile.Review(choice.Root.App) is {} profile &&
             Discovery.Scan(out _,profile) is {} fresh && fresh.Root==choice.Root &&
             (profile.Key!="system" || (fresh.DefaultRender==choice.DefaultRender && fresh.DefaultId==choice.DefaultId &&
@@ -117,13 +118,13 @@ sealed partial class Shell:Window
         binding=true;
         if(choices.ContainsKey("system"))apps.SelectedItem=SourceProfile.Output;
         binding=false;
-        IsEnabled=true;
+        if(!host.Booting)IsEnabled=true;
         Refresh();
     }
     internal ComboBox Input=>microphone;
     internal Shell(bool supervised,Controller? controller=null)
     {
-        if(controller!=null) host=controller;
+        host=controller??MakeController();
         IsEnabled=false;
         host.Supervised=supervised;
         Title=supervised?"Verba / Supervised trial":"Verba / Synthetic only";
@@ -370,31 +371,63 @@ sealed partial class Shell:Window
         Health.PendingPulse=pump.Waiting;
     }
 
+    internal void CompleteStartup(){
+        Dispatcher.VerifyAccess();
+        if(!host.Booting)return;
+        Refresh(); // disabled UI, first full dispatcher pass after initialization
+        if(!host.FinishBoot())return;
+        Title=host.Supervised?"Verba / Supervised trial":"Verba / Synthetic only";
+        IsEnabled=true;
+        Refresh();
+    }
+
     public static int Run(bool supervised=false)
     {
+        long origin=Environment.TickCount64;
         using var pipe=Pipe.Listen();
         using var cancel=new CancellationTokenSource();
         Controller? ready=null;
         var server=Task.Run(()=>Pipe.Serve(pipe,()=>Volatile.Read(ref ready),cancel.Token));
+        var h=MakeController();
+        h.BeginBoot(origin);
+        Volatile.Write(ref ready,h);
+        using var deadline=new System.Threading.Timer(_=>h.FailBoot("UI_STARTUP_TIMEOUT"),null,(int)Math.Clamp(45000-(Environment.TickCount64-origin),0,45000),Timeout.Infinite);
         var app=new Application();
-        var window=new Shell(supervised);
-        var h=window.host;
+        var window=new Shell(supervised,h);
+        window.Title="Verba - Starting...";
+        bool reported=false;
+        void ReportFailure(){
+            if(reported || window.exiting || h.Booting || h.UiBlock is not ("UI_STARTUP_TIMEOUT" or "UI_STARTUP_FAILED" or "IPC_SERVER_STOPPED"))return;
+            reported=true;
+            window.Title="Verba - Startup failed";
+            window.IsEnabled=false;
+            MessageBox.Show(window,"Verba could not initialize ("+h.UiBlock+"). Recording is disabled. Close and reopen Verba.","Verba",MessageBoxButton.OK,MessageBoxImage.Error);
+        }
         bool initializing=false;
         window.ContentRendered+=async (_,_)=>{
             if(initializing) return;
             initializing=true;
-            await window.Initialize(p=>Discovery.Scan(out _,p));
-            if(window.IsLoaded && !server.IsCompleted && !cancel.IsCancellationRequested)
-                Volatile.Write(ref ready,h);
+            try{
+                if(h.Booting)await window.Initialize(p=>Discovery.Scan(out _,p));
+                if(h.Booting && !window.exiting)window.PrimeTray();
+                await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+                if(!window.IsLoaded || cancel.IsCancellationRequested)return;
+                if(server.IsCompleted)h.FailBoot("IPC_SERVER_STOPPED");
+                if(h.Booting)window.CompleteStartup();
+            }catch{h.FailBoot("UI_STARTUP_FAILED");}
+            ReportFailure();
         };
         var healthPump=window.CreateHealthPump();
         using var watchdog=new System.Threading.Timer(_=>{
+            if(h.Booting){h.Watch(server.IsCompleted,0);return;}
             window.CheckHealth(healthPump,server.IsCompleted);
             h.Status();
         },null,100,100);
         var timer=new DispatcherTimer(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(150)};
         timer.Tick+=(_,_)=>{
-            if(window.trayHidden || window.exiting || healthPump.Waiting)return;
+            if(h.Booting || window.exiting)return;
+            ReportFailure();
+            if(reported || window.trayHidden || healthPump.Waiting)return;
             h.Watch(false,h.Ui.Age);
             window.Refresh();
         };

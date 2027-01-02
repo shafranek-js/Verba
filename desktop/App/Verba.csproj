@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.8.12</Version>
+    <Version>0.8.13</Version>
     <UseAppHost>true</UseAppHost>
     <ApplicationIcon>../branding/verba.ico</ApplicationIcon>
     <Product>Verba</Product>

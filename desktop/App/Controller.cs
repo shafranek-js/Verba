@@ -80,7 +80,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
         }
     }
     internal void AllowOneTrial(TrialChoice verified) {lock(gate) choices.Add(verified.Root.App,verified);}
-    bool Ready(string key)=>choices.ContainsKey(key) && !locked && !Pending && !Running &&
+    bool Ready(string key)=>!booting && choices.ContainsKey(key) && !locked && !Pending && !Running &&
         current.State!="STOPPING" && !exports.Busy && AssetsReady;
     internal bool ApproveTrial(Guid id,MicChoice mic,int minutes=0,MicChoice? output=null,SanitizedContext? context=null,long? cardEpoch=null)
     {
@@ -126,9 +126,9 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
     long since, limit;
     bool locked;
     internal readonly UiHealth Ui=new();
-    internal string? UiBlock {get{lock(gate)return fault??(locked?"LOCKED":current.State!="IDLE"||exports.Busy?"BUSY":null);}}
+    internal string? UiBlock {get{lock(gate)return fault??(booting?"HOST_STARTING":locked?"LOCKED":current.State!="IDLE"||exports.Busy?"BUSY":null);}}
     long suggestionEpoch;
-    internal long SuggestionEpoch {get{lock(gate)return locked || fault!=null || current.State!="IDLE" || exports.Busy ? -1 : suggestionEpoch;}}
+    internal long SuggestionEpoch {get{lock(gate)return booting || locked || fault!=null || current.State!="IDLE" || exports.Busy ? -1 : suggestionEpoch;}}
     string? fault;
     bool[]? verifiedPacks;
     internal bool[]? VerifiedPacks {
@@ -141,7 +141,33 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
         verifiedPacks!=null?Packs.Supports(code,verifiedPacks):
         (code=="auto" || Packs.BaselineCodes.Contains(code));
     internal bool AssetsReady {get;set;}=Fixture.RuntimeAvailable;
+    volatile bool booting;
+    long bootAt;
+    internal bool Booting=>booting;
+    internal void BeginBoot(long origin){lock(gate){bootAt=origin;booting=true;}}
+    internal bool BootExpired=>Environment.TickCount64-bootAt>=45000;
+    internal void FailBoot(string reason){
+        lock(gate){
+            if(!booting)return;
+            fault=reason;
+            Interrupt(reason,true);
+            current=current with {Reason=reason};
+            booting=false;
+        }
+    }
+    internal bool FinishBoot(){
+        lock(gate){
+            if(!booting || fault!=null)return false;
+            if(BootExpired){FailBoot("UI_STARTUP_TIMEOUT");return false;}
+            booting=false;
+            return true;
+        }
+    }
     internal void Watch(bool serverEnded,long age){
+        if(booting){
+            if(serverEnded || BootExpired)FailBoot(serverEnded?"IPC_SERVER_STOPPED":"UI_STARTUP_TIMEOUT");
+            return;
+        }
         if(!serverEnded && age<=3000) return;
         lock(gate){
             if(fault!=null) return;
@@ -255,6 +281,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
                     {Diagnostics=fixture?.Trace.Snapshot(fixture)??new {schemaVersion=1,stage="simulation"}};
             }
         }
+        if(booting)return new("HOST_STARTING","HOST_STARTING",Reason:Launcher.Version);
         TrialChoice? snapshot=null;
         if(cmd.Valid && cmd.Verb is "availability" or "start" && Recheck!=null){
             lock(gate){

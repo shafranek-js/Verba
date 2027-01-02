@@ -48,26 +48,37 @@ sealed partial class Shell {
         };
         KeepTray.Checked+=(_,_)=>{
             try {
-                using var stream=typeof(Shell).Assembly.GetManifestResourceStream("Verba.Brand.ico")!;
-                using var original=new System.Drawing.Icon(stream,32,32);
-                trayImage=(System.Drawing.Icon)original.Clone();
-                trayMenu=new();
-                trayMenu.Items.Add("Open Verba",null,(_,_)=>RestoreTray());
-                trayMenu.Items.Add("Pause suggestions",null,(_,_)=>{
-                    paused=!paused;StopWatching();
-                    trayMenu.Items[1].Text=paused?"Resume suggestions":"Pause suggestions";
-                }).Enabled=false;
-                trayMenu.Items.Add("Exit",null,(_,_)=>{
-                    if(!CanPark(host.Status(),preparing||checking||downloading!=null)){RestoreTray();return;}
-                    exiting=true;Close();
-                });
-                trayIcon=new(){Icon=trayImage,ContextMenuStrip=trayMenu,Text="Verba - Idle"};
-                trayIcon.DoubleClick+=(_,_)=>RestoreTray();
+                BuildTray();
                 trayIcon.Visible=true;Suggest.IsEnabled=host.Supervised;
             }catch{KeepTray.IsChecked=false;hint.Text="Tray unavailable. The window will stay in normal mode.";}
         };
         KeepTray.Unchecked+=(_,_)=>DisposeTray();
         Closed+=(_,_)=>DisposeTray();
+    }
+    // Construct WinForms resources before READY. Never publish an icon or
+    // poll metadata until the owner opts in.
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(trayIcon))]
+    void BuildTray(){
+        if(trayIcon!=null)return;
+        using var stream=typeof(Shell).Assembly.GetManifestResourceStream("Verba.Brand.ico")!;
+        using var original=new System.Drawing.Icon(stream,32,32);
+        trayImage=(System.Drawing.Icon)original.Clone();
+        trayMenu=new();
+        trayMenu.Items.Add("Open Verba",null,(_,_)=>RestoreTray());
+        trayMenu.Items.Add("Pause suggestions",null,(_,_)=>{
+            paused=!paused;StopWatching();
+            trayMenu.Items[1].Text=paused?"Resume suggestions":"Pause suggestions";
+        }).Enabled=false;
+        trayMenu.Items.Add("Exit",null,(_,_)=>{
+            if(!CanPark(host.Status(),preparing||checking||downloading!=null)){RestoreTray();return;}
+            exiting=true;Close();
+        });
+        trayIcon=new(){Icon=trayImage,ContextMenuStrip=trayMenu,Text="Verba - Idle"};
+        trayIcon.DoubleClick+=(_,_)=>RestoreTray();
+    }
+    void PrimeTray(){
+        try{BuildTray();}
+        catch{DisposeTray();KeepTray.IsEnabled=false;KeepTray.Content="Tray unavailable";}
     }
     void DisposeTray(){
         StopWatching();Suggest.IsChecked=false;Suggest.IsEnabled=false;trayIcon?.Dispose();trayIcon=null;trayMenu?.Dispose();trayMenu=null;trayImage?.Dispose();trayImage=null;
@@ -77,7 +88,7 @@ sealed partial class Shell {
         if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT")approve.IsEnabled=false;
     }
     void TrayRefresh(Result r){
-        if(trayIcon==null){Health.Mode="OFF";return;}
+        if(trayIcon==null || KeepTray.IsChecked!=true){Health.Mode="OFF";return;}
         if(trayHidden && !CanPark(r,false))RestoreTray();
         UpdateWatch();
         Health.Stage="TRAY_ICON";
