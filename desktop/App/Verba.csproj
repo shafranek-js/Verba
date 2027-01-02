@@ -5,13 +5,12 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.8.17</Version>
+    <Version>0.8.20</Version>
     <UseAppHost>true</UseAppHost>
     <ApplicationIcon>../branding/verba.ico</ApplicationIcon>
     <Product>Verba</Product>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <EmbeddedResource Include="../branding/verba.ico" LogicalName="Verba.Brand.ico" />
     <Content Include="../m87/engine.cjs;../m87/native-stream.cjs;../m87/catalog.cjs;../m87/probe.cjs"
              Link="runtime/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

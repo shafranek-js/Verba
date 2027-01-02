@@ -99,15 +99,15 @@ sealed partial class Shell:Window
         IsEnabled=false;
         scanner=scan;
         var found=await Task.Run(()=>{
-            host.PackState=Packs.ScanState(Fixture.Root);
-            if(host.Supervised && host.Recheck!=null) saved=InputPreference.Read();
+            Health.BootMark("PACK_SCAN"); host.PackState=Packs.ScanState(Fixture.Root); Health.BootMark("PACKS_READY");
+            Health.BootMark("INPUT_PREF"); if(host.Supervised && host.Recheck!=null) saved=InputPreference.Read();
             var list=new List<(SourceProfile Profile,TrialChoice Choice)>();
             if(host.Supervised)
-                foreach(var p in new[]{SourceProfile.Chat,SourceProfile.Teams,SourceProfile.Telegram,SourceProfile.Output})
-                    if(scan(p) is {} c) list.Add((p,c));
+                foreach(var p in new[]{SourceProfile.Output,SourceProfile.Chat,SourceProfile.Teams,SourceProfile.Telegram})
+                { Health.BootMark("SCAN_"+p.Key); if(scan(p) is {} c) list.Add((p,c)); }
             return list;
         });
-        Dispatcher.VerifyAccess();
+        Dispatcher.VerifyAccess(); Health.BootMark("BIND_SOURCES");
         SyncLanguages();
         foreach(var (profile,verified) in found){
             choices.Add(profile.Key,verified);
@@ -119,7 +119,7 @@ sealed partial class Shell:Window
         if(choices.ContainsKey("system"))apps.SelectedItem=SourceProfile.Output;
         binding=false;
         if(!host.Booting)IsEnabled=true;
-        Refresh();
+        Health.BootMark("INITIAL_REFRESH"); Refresh(); Health.BootMark("SOURCES_BOUND");
     }
     internal ComboBox Input=>microphone;
     internal Shell(bool supervised,Controller? controller=null)
@@ -399,11 +399,11 @@ sealed partial class Shell:Window
     internal void CompleteStartup(){
         Dispatcher.VerifyAccess();
         if(!host.Booting)return;
-        Refresh(); // disabled UI, first full dispatcher pass after initialization
+        Health.BootMark("PRE_READY_REFRESH"); Refresh(); // disabled UI, first full dispatcher pass after initialization
         if(!host.FinishBoot())return;
         Title=host.Supervised?"Verba / Supervised trial":"Verba / Synthetic only";
-        IsEnabled=true;
-        Refresh();
+        IsEnabled=true; SyncLanguages();
+        Refresh(); Health.BootMark("READY");
     }
 
     public static int Run(bool supervised=false,bool startInTray=false)
@@ -419,14 +419,14 @@ sealed partial class Shell:Window
         using var deadline=new System.Threading.Timer(_=>h.FailBoot("UI_STARTUP_TIMEOUT"),null,(int)Math.Clamp(45000-(Environment.TickCount64-origin),0,45000),Timeout.Infinite);
         var app=new Application();
         var window=new Shell(supervised,h);
-        window.Title="Verba - Starting...";
+        window.Title="Verba - Starting..."; h.Ui.BootMark("WINDOW_CREATED");
         bool reported=false;
         void ReportFailure(){
             if(reported || window.exiting || h.Booting || h.UiBlock is not ("UI_STARTUP_TIMEOUT" or "UI_STARTUP_FAILED" or "IPC_SERVER_STOPPED"))return;
             reported=true;
             window.Title="Verba - Startup failed";
             window.IsEnabled=false;
-            MessageBox.Show(window,"Verba could not initialize ("+h.UiBlock+"). Recording is disabled. Close and reopen Verba.","Verba",MessageBoxButton.OK,MessageBoxImage.Error);
+            MessageBox.Show(window,"Verba could not initialize ("+h.UiBlock+"). Recording is disabled. Close and reopen Verba.\n\nStartup stages: "+h.Ui.BootSummary,"Verba",MessageBoxButton.OK,MessageBoxImage.Error);
         }
         bool initializing=false;
         window.ContentRendered+=async (_,_)=>{
@@ -434,15 +434,15 @@ sealed partial class Shell:Window
             initializing=true;
             try{
                 if(h.Booting)await window.Initialize(p=>Discovery.Scan(out _,p));
-                var preferences=supervised && h.Booting ? await Task.Run(TrayChoice.LoadLocal) : default;
-                if(h.Booting && !window.exiting)window.PrimeTray();
-                await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+                h.Ui.BootMark("TRAY_PREFS"); var preferences=supervised && h.Booting ? await Task.Run(TrayChoice.LoadLocal) : default;
+                h.Ui.BootMark("TRAY_DEFERRED"); // native tray initialization is optional and never blocks READY
+                h.Ui.BootMark("DISPATCHER_PASS"); await Dispatcher.Yield(DispatcherPriority.Background);
                 if(!window.IsLoaded || cancel.IsCancellationRequested)return;
                 if(server.IsCompleted)h.FailBoot("IPC_SERVER_STOPPED");
                 if(h.Booting){
                     window.CompleteStartup();
-                    window.RestoreTrayChoices(preferences);
-                    if(startInTray)window.TryStartInTray(preferences);
+                    h.Ui.BootMark("RESTORE_TRAY"); window.RestoreTrayChoices(preferences,startInTray);
+                    h.Ui.BootMark("STARTUP_DONE");
                 }
             }catch{h.FailBoot("UI_STARTUP_FAILED");}
             ReportFailure();

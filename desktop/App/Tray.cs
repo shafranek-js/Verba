@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using Forms=System.Windows.Forms;
 namespace Verba;
 
 internal enum NativeMeeting { None, Teams, Telegram }
@@ -23,7 +22,7 @@ internal sealed class SuggestionGate {
 sealed partial class Shell {
     internal readonly CheckBox KeepTray=new(){Content="Keep in tray when closing an idle window",Margin=new(0,12,0,6)};
     internal readonly CheckBox Suggest=new(){Content="Suggest transcription during meetings",IsEnabled=false};
-    internal readonly CheckBox StartAtLogon=new(){Content="Start with Windows (in tray)",Margin=new(0,8,0,4)};
+    internal readonly CheckBox StartAtLogon=new(){Content="Start with Windows (in tray)",IsEnabled=false,Margin=new(0,8,0,4)};
     internal readonly Button StartupRepairButton=new(){Content="Repair shortcut",Height=28,Padding=new(9,2,9,2),Margin=new(0,4,6,0),Visibility=Visibility.Collapsed};
     internal readonly Button StartupRemoveButton=new(){Content="Remove shortcut",Height=28,Padding=new(9,2,9,2),Margin=new(0,4,0,0),Visibility=Visibility.Collapsed};
     readonly TextBlock startupStatusText=new(){TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new(0,2,0,4),Visibility=Visibility.Collapsed};
@@ -63,20 +62,22 @@ sealed partial class Shell {
         startupStatusText.Text=note;
         startupStatusText.Visibility=string.IsNullOrEmpty(note)?Visibility.Collapsed:Visibility.Visible;
     }
-    Forms.NotifyIcon? trayIcon;
-    Forms.ContextMenuStrip? trayMenu;
-    System.Drawing.Icon? trayImage;
+    TrayAgent? trayIcon;
+    bool parkWhenTrayReady;
+    TrayChoice restoredChoices;
+    const string KeepTrayLabel="Keep in tray when closing an idle window";
     bool trayHidden {get=>Health.Parked;set=>Health.Parked=value;}
     bool exiting;
     internal static bool CanPark(Result r,bool busy)=>!busy && r.State=="IDLE" && !r.CaptureActive &&
         r.SessionId==null && !r.ExportAvailable && r.Export==null;
     Task<bool> trayWrite=Task.FromResult(true);
-    void RestoreTrayChoices(TrayChoice value){
+    void RestoreTrayChoices(TrayChoice value,bool startInTray){
         if(exiting || !host.Supervised || host.UiBlock!=null || !IsEnabled ||
-           trayIcon==null || !KeepTray.IsEnabled || !value.Keep)return;
+           !KeepTray.IsEnabled || !value.Keep)return;
+        restoredChoices=value;
+        parkWhenTrayReady=startInTray;
         KeepTray.IsChecked=true;
-        if(trayIcon?.Visible==true && KeepTray.IsChecked==true && Suggest.IsEnabled)
-            Suggest.IsChecked=value.Suggest;
+        Suggest.IsChecked=value.Suggest; // persisted choice; metadata stays off until icon is responsive
     }
     void TraySettings(){
         RecordingPanel.Children.Add(KeepTray);RecordingPanel.Children.Add(Suggest);
@@ -97,19 +98,16 @@ sealed partial class Shell {
         // Click follows Checked/Unchecked. Restoration and teardown never persist.
         KeepTray.Click+=SaveClick;
         Suggest.Click+=SaveClick;
-        Suggest.Checked+=(_,_)=>{if(trayMenu!=null)trayMenu.Items[1].Enabled=true;};
-        Suggest.Unchecked+=(_,_)=>{
-            StopWatching();paused=false;
-            if(trayMenu!=null){trayMenu.Items[1].Enabled=false;trayMenu.Items[1].Text="Pause suggestions";}
-        };
+        Suggest.Unchecked+=(_,_)=>{StopWatching();paused=false;};
         KeepTray.Checked+=(_,_)=>{
-            try {
-                BuildTray();
-                trayIcon.Visible=true;Suggest.IsEnabled=host.Supervised;
-            }catch{KeepTray.IsChecked=false;hint.Text="Tray unavailable. The window will stay in normal mode.";}
+            if(exiting || !host.Supervised)return;
+            Suggest.IsEnabled=false;
+            KeepTray.Content=KeepTrayLabel+" (initializing...)";
+            try {BuildTray();}
+            catch{KeepTray.Content=KeepTrayLabel+" (unavailable)";parkWhenTrayReady=false;}
         };
-        KeepTray.Unchecked+=(_,_)=>{DisposeTray();RefreshStartupUi();};
-        KeepTray.Checked+=(_,_)=>RefreshStartupUi();
+        KeepTray.Unchecked+=(_,_)=>{DisposeTray();if(SettingsOpen)RefreshStartupUi();};
+        KeepTray.Checked+=(_,_)=>{if(SettingsOpen)RefreshStartupUi();};
         if(host.Supervised){
             RecordingPanel.Children.Add(StartAtLogon);
             var startupHint=new TextBlock{Text="Adds or removes Verba.lnk in your per-user Startup folder only (no registry, task, or service). Starts in tray only after ready when Keep in tray is enabled; otherwise opens visibly. Never records or arms automatically.",TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new(0,0,0,4)};
@@ -139,63 +137,68 @@ sealed partial class Shell {
                 bool ok=StartupLink.Disable(EffectiveStartupDir,EffectiveStartupExe,out var err);
                 RefreshStartupUi(ok?null:err);
             };
-            RefreshStartupUi();
+            // Inspect the optional Startup shortcut only when Recording settings are opened.
         }
         Closed+=(_,_)=>DisposeTray();
     }
-    // Construct WinForms resources before READY. Never publish an icon or
-    // poll metadata until the owner opts in.
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(trayIcon))]
     void BuildTray(){
         if(trayIcon!=null)return;
-        using var stream=typeof(Shell).Assembly.GetManifestResourceStream("Verba.Brand.ico")!;
-        using var original=new System.Drawing.Icon(stream,32,32);
-        trayImage=(System.Drawing.Icon)original.Clone();
-        trayMenu=new();
-        trayMenu.Items.Add("Open Verba",null,(_,_)=>RestoreTray());
-        trayMenu.Items.Add("Pause suggestions",null,(_,_)=>{
-            paused=!paused;StopWatching();
-            trayMenu.Items[1].Text=paused?"Resume suggestions":"Pause suggestions";
-        }).Enabled=false;
-        trayMenu.Items.Add("Exit",null,(_,_)=>{
-            if(!CanPark(host.Status(),preparing||checking||downloading!=null)){RestoreTray();return;}
-            exiting=true;Close();
-        });
-        trayIcon=new(){Icon=trayImage,ContextMenuStrip=trayMenu,Text="Verba - Idle"};
-        trayIcon.DoubleClick+=(_,_)=>RestoreTray();
-    }
-    void PrimeTray(){
-        try{BuildTray();}
-        catch{DisposeTray();KeepTray.IsEnabled=false;KeepTray.Content="Tray unavailable";}
+        TrayAgent? owned=null;
+        void Post(Action action){
+            // Native menu callbacks only schedule WPF work; ignore stale or exited agents.
+            Dispatcher.BeginInvoke(new Action(()=>{
+                if(!exiting && owned!=null && ReferenceEquals(trayIcon,owned) && owned.Visible)action();
+            }));
+        }
+        owned=new TrayAgent(
+            ()=>Post(RestoreTray),
+            ()=>Post(()=>{if(Suggest.IsChecked==true){paused=!paused;StopWatching();Refresh();}}),
+            ()=>Post(()=>{
+                if(!CanPark(host.Status(),preparing||checking||downloading!=null)){RestoreTray();return;}
+                exiting=true;Close();
+            }),mark:Health.NativeTrayMark);
+        trayIcon=owned;
     }
     void DisposeTray(){
-        StopWatching();Suggest.IsChecked=false;Suggest.IsEnabled=false;trayIcon?.Dispose();trayIcon=null;trayMenu?.Dispose();trayMenu=null;trayImage?.Dispose();trayImage=null;
+        parkWhenTrayReady=false;
+        if(trayHidden && trayIcon!=null && !exiting)RestoreTray();
+        StopWatching();Suggest.IsChecked=false;Suggest.IsEnabled=false;
+        var old=trayIcon;trayIcon=null;old?.Dispose();
+        KeepTray.Content=KeepTrayLabel;
     }
     void RestoreTray(){
         ClearPrompt();trayHidden=false;Show();WindowState=WindowState.Normal;Activate();
         if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT")approve.IsEnabled=false;
     }
     void TrayRefresh(Result r){
+        bool ready=trayIcon?.Visible==true && KeepTray.IsChecked==true;
+        if(!ready && trayHidden && trayIcon!=null && !exiting)RestoreTray(); // recover a real parked window if its native agent stalls
+        Suggest.IsEnabled=ready && host.Supervised;
+        if(KeepTray.IsChecked==true)
+            KeepTray.Content=ready?KeepTrayLabel:KeepTrayLabel+(trayIcon?.Failed==true || trayIcon==null?" (unavailable)":" (initializing...)");
+        if(!ready && !arm.IsActive)StopWatching();
+        if(parkWhenTrayReady && ready){
+            parkWhenTrayReady=false;
+            if(TryStartInTray(restoredChoices))return;
+        }
         if(arm.IsActive){
             if(trayHidden && !CanPark(r,false))RestoreTray();
             UpdateWatch();
             if(trayIcon!=null && KeepTray.IsChecked==true){
                 Health.Stage="TRAY_ICON";
                 var armedLabel=arm.IsPendingStart?"Verba - Starting transcription…":"Verba - Armed for next meeting (one-shot)";
-                if(trayIcon.Text!=armedLabel)trayIcon.Text=armedLabel;
-                trayMenu!.Items[2].Enabled=CanPark(r,checking||preparing||downloading!=null);
+                trayIcon.Update(new(armedLabel,Suggest.IsChecked==true,paused,CanPark(r,checking||preparing||downloading!=null)));
             }
             return;
         }
-        if(trayIcon==null || KeepTray.IsChecked!=true){Health.Mode="OFF";Health.Armed="DISARMED";return;}
+        if(!ready || trayIcon==null){Health.Mode=KeepTray.IsChecked==true?"TRAY_INITIALIZING":"OFF";Health.Armed="DISARMED";return;}
         if(trayHidden && !CanPark(r,false))RestoreTray();
         UpdateWatch();
         Health.Stage="TRAY_ICON";
         var label="Verba - "+(host.UiBlock=="UI_HEARTBEAT_TIMEOUT"?"Restart required":r.CaptureActive?"Recording":WatchEpoch()>=0?
             watch.Unavailable?"Session metadata unavailable":"Watching for possible meetings":
             paused && r.State=="IDLE"?"Suggestions paused":studio.State.Text);
-        if(trayIcon.Text!=label)trayIcon.Text=label;
-        trayMenu!.Items[2].Enabled=CanPark(r,checking||preparing||downloading!=null);
+        trayIcon.Update(new(label,Suggest.IsChecked==true,paused,CanPark(r,checking||preparing||downloading!=null)));
     }
     void CloseOrPark(object? sender,System.ComponentModel.CancelEventArgs e){
         if(!exiting && !arm.IsPendingStart && trayIcon?.Visible==true && IsEnabled && IsVisible &&

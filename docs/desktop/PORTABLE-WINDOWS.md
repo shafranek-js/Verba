@@ -9,7 +9,7 @@ Verba Desktop Companion is a local, on-device Windows x64 speech transcription a
 ## Quick Start
 1. **Verify the ZIP SHA-256** against `SHA256SUMS.txt` before extracting:
    ```powershell
-   certutil -hashfile Verba-0.8.17-win-x64-portable.zip SHA256
+   certutil -hashfile Verba-0.8.20-win-x64-portable.zip SHA256
    ```
 2. **Extract** the full archive to any local folder (paths containing spaces are supported).
 3. **Run `Verba.exe`.**
@@ -59,5 +59,5 @@ dotnet publish desktop/App/Verba.csproj -c Release `
 # 2. Package allowlisted portable ZIP with private .NET 10.0.16 runtime, Node v24.14.0, and notices
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop/scripts/package-portable.ps1 `
   -RepoRoot <REPO> -BuildDir <PUBLISH_DIR> -OutDir <OUT_DIR> `
-  -SdkRoot <DOTNET_SDK_ROOT> -NodeExe <NODE_EXE_PATH> -Label ""
+  -SdkRoot <DOTNET_SDK_ROOT> -NodeExe <NODE_EXE_PATH> -Label "" -Version 0.8.20
 ```
