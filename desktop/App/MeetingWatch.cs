@@ -3,12 +3,44 @@ using System.Windows.Controls;
 using static Verba.SystemActivity;
 namespace Verba;
 
+// Invalid evidence interrupts both timers but cannot release a consumed episode.
+internal sealed class MeetingEpisode {
+    long since=-1,quiet=-1,last=-1;
+    bool consumed;
+    internal string State=>consumed?(quiet>=0?"CHECKING_BREAK":"WAIT_FOR_BREAK"):since>=0?"CHECKING_DUPLEX":"ARMED";
+    internal void Interrupt(){since=quiet=last=-1;}
+    internal void Consume(){Interrupt();consumed=true;}
+    internal bool Sample(long ms,bool duplex){
+        if(ms<0){Interrupt();return false;}
+        if(last>=0 && (ms<last || ms-last>(quiet>=0?1500:2500)))Interrupt();
+        last=ms;
+        if(!duplex){
+            since=-1;
+            if(consumed){
+                if(quiet<0)quiet=ms;
+                if(ms-quiet>=3000){consumed=false;quiet=-1;}
+            }
+            return false;
+        }
+        quiet=-1;
+        if(consumed)return false;
+        if(since<0)since=ms;
+        if(ms-since<8000)return false;
+        Consume();return true;
+    }
+}
+
 // UI-thread owner. A timed-out COM invocation keeps its single slot until it returns.
 internal sealed class MeetingWatch(Func<CancellationToken,Reading> provider) {
     Task<Reading>? flight;
     CancellationTokenSource? cancel;
-    long epoch=-1, generation, started, ticket, next, last=-1, since=-1, quiet=-1, cooldown;
-    bool sent;
+    long epoch=-1, generation, started, ticket, next, last=-1, recordingEpoch;
+    readonly MeetingEpisode episode=new();
+    internal string Episode=>episode.State;
+    internal void SyncRecording(long value){
+        if(recordingEpoch==value)return;
+        recordingEpoch=value;Stop();episode.Consume();
+    }
     Reading? previous;
     internal int Accepted,Discarded;
     internal long ObservedAt=-1;
@@ -17,7 +49,7 @@ internal sealed class MeetingWatch(Func<CancellationToken,Reading> provider) {
     internal bool Unavailable {get;private set;}
     internal bool Fresh(long now,long current)=>Live && epoch==current && current>=0 && now>=last && now-last<=2500;
     void Break(){
-        previous=null;Live=false;last=since=quiet=-1;
+        previous=null;Live=false;last=-1;episode.Interrupt();
     }
     internal void Stop(){
         generation++;epoch=-1;cancel?.Cancel();Break();Unavailable=false;
@@ -29,18 +61,8 @@ internal sealed class MeetingWatch(Func<CancellationToken,Reading> provider) {
         Unavailable=reading.State is Outcome.Unknown or Outcome.NoAccess or Outcome.ApiError or Outcome.NoEndpoint;
         if(Unavailable){Break();return false;}
         previous=reading;last=ms;
-        if(reading.State==Outcome.Idle){
-            if(quiet<0)quiet=ms;
-            if(ms-quiet>=15000)sent=false;
-        }else quiet=-1;
         Live=reading.State==Outcome.Duplex;
-        if(!Live){since=-1;return false;}
-        if(since<0)since=ms;
-        if(sent||ms-since<8000)return false;
-        sent=true;
-        if(ms<cooldown)return false;
-        cooldown=ms+120000;
-        return true;
+        return episode.Sample(ms,Live);
     }
     internal bool Tick(long now,long current,Func<long>? validEpoch=null){
         if(current!=epoch){Stop();epoch=current;next=now;}
@@ -90,7 +112,9 @@ sealed partial class Shell {
         Health.Stage="WATCH_TICK";
         Health.Mode=epoch>=0?"WATCHING":exiting?"EXIT":paused?"PAUSED":Suggest.IsChecked!=true?"DISABLED":
             SettingsOpen?"SETTINGS":host.UiBlock??"NOT_READY";
+        watch.SyncRecording(host.RecordingEpoch);
         bool offer=watch.Tick(now,epoch,()=>host.SuggestionEpoch);
+        Health.Episode=watch.Episode;
         Health.Outcome=watch.Accepted==0?"NONE":watch.Latest.ToString();
         Health.Polls=watch.Accepted;Health.Stale=watch.Discarded;
         Interlocked.Exchange(ref Health.LastSample,watch.ObservedAt);

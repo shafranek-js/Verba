@@ -7,23 +7,16 @@ internal enum NativeMeeting { None, Teams, Telegram }
 internal readonly record struct ActivityPair(NativeMeeting Capture,NativeMeeting Render,bool Ambiguous=false);
 internal sealed class SuggestionGate {
     NativeMeeting candidate;
-    long since,last=-1,quiet=-1,next;
-    bool sent;
+    readonly MeetingEpisode episode=new();
     internal bool Sample(long ms,ActivityPair pair,bool idle,bool enabled,bool unlocked){
-        if(!enabled||!idle||!unlocked||ms<last||ms<0){
-            candidate=0;quiet=-1;last=-1;return false;
+        if(!enabled||!idle||!unlocked||pair.Ambiguous||
+            pair.Capture!=0 && pair.Render!=0 && pair.Capture!=pair.Render){
+            candidate=0;episode.Interrupt();return false;
         }
-        if(last>=0 && ms-last>2500){candidate=0;quiet=-1;}
-        last=ms;
-        if(pair==default){
-            if(quiet<0)quiet=ms;
-            if(ms-quiet>=15000)sent=false;
-        }else quiet=-1;
-        if(pair.Ambiguous||pair.Capture==0||pair.Capture!=pair.Render){candidate=0;return false;}
-        if(candidate!=pair.Capture){candidate=pair.Capture;since=ms;}
-        if(sent||ms-since<8000)return false;
-        if(ms<next){sent=true;return false;}
-        sent=true;next=ms+120000;return true;
+        bool duplex=pair.Capture!=0 && pair.Capture==pair.Render;
+        if(duplex && candidate!=0 && candidate!=pair.Capture)episode.Interrupt();
+        candidate=duplex?pair.Capture:0;
+        return episode.Sample(ms,duplex);
     }
 }
 

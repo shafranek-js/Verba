@@ -127,7 +127,8 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
     bool locked;
     internal readonly UiHealth Ui=new();
     internal string? UiBlock {get{lock(gate)return fault??(booting?"HOST_STARTING":locked?"LOCKED":current.State!="IDLE"||exports.Busy?"BUSY":null);}}
-    long suggestionEpoch;
+    long suggestionEpoch,recordingEpoch;
+    internal long RecordingEpoch {get{lock(gate)return recordingEpoch;}}
     internal long SuggestionEpoch {get{lock(gate)return booting || locked || fault!=null || current.State!="IDLE" || exports.Busy ? -1 : suggestionEpoch;}}
     string? fault;
     bool[]? verifiedPacks;
@@ -361,6 +362,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
         since=now();
         limit=minutes>0?minutes*60000L:0L;
         exports.Set(null);
+        recordingEpoch++; // Even a short approved session may fall between tray ticks.
         current=current with {State="STARTING"};
         if(fixture!=null) fixture.Open(current.Language!,current.SessionId);
         else io.Open();

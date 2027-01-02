@@ -19,6 +19,7 @@ internal sealed class UiHealth {
     long beat=Environment.TickCount64;
     internal volatile string Stage="STARTUP";
     internal volatile bool Parked;
+    internal volatile string Episode="ARMED";
     internal volatile string Mode="OFF";
     internal volatile string Outcome="NONE";
     internal long LastSample=-1;
@@ -38,7 +39,7 @@ internal sealed class UiHealth {
         var sample=Interlocked.Read(ref LastSample);
         return new { schemaVersion=1,parked=Parked,stage=Stage,firstTimeoutStage=Volatile.Read(ref firstTimeout),
             windowTicks=WindowTicks,fallbackTicks=FallbackTicks,pendingPulse=PendingPulse,
-            uiAge=Bucket(Age),mode=blocked??Mode,parkTicks=ParkTicks,provider=Outcome,
+            uiAge=Bucket(Age),mode=blocked??Mode,episode=Episode,parkTicks=ParkTicks,provider=Outcome,
             sampleAge=Bucket(sample<0?-1:Environment.TickCount64-sample),polls=Polls,
             stale=Stale,cardAttempts=Attempts,cardShown=Shown };
     }
