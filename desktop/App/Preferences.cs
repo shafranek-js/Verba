@@ -27,7 +27,7 @@ sealed partial class Shell{
         return matches.Length==1?matches[0]:null;
     }
     void Page(int tab){
-        if(tab>=0)StopWatching();
+        if(tab>=0){DisarmAutoStart("Opened Settings. Review and re-arm if desired.");StopWatching();}
         var v=studio;
         v.Preferences.Visibility=tab<0?Visibility.Collapsed:Visibility.Visible;
         v.Workspace.Visibility=tab<0?Visibility.Visible:Visibility.Collapsed;
@@ -124,7 +124,7 @@ sealed partial class Shell{
         studio.AudioActions.Children.Insert(0,scanAgain);
         scanAgain.Click+=async (_,_)=>await Rescan();
         Closed+=(_,_)=>downloading?.Cancel();
-        language.SelectionChanged+=(_,_)=>{if(!binding)Refresh();};
+        language.SelectionChanged+=(_,_)=>{if(!binding){DisarmAutoStart("Language changed. Review and re-arm if desired.");Refresh();}};
     }
     void ShowPacks(){
         packsPanel.Children.Clear();

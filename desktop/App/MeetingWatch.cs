@@ -54,6 +54,10 @@ internal sealed class MeetingWatch(Func<CancellationToken,Reading> provider) {
     internal void Stop(){
         generation++;epoch=-1;cancel?.Cancel();Break();Unavailable=false;
     }
+    internal void BeginArmEpisode(){
+        if(Live) episode.Consume();
+        else episode.Interrupt();
+    }
     internal bool Observe(long ms,Reading reading){
         Accepted++;ObservedAt=ms;Latest=reading.State;
         if(ms<last || ms-last>2500 || previous is {} old &&
@@ -101,7 +105,7 @@ sealed partial class Shell {
     long promptAt;
     bool paused;
     long WatchEpoch()=>!exiting && IsEnabled && !preparing && !checking && downloading==null &&
-        !SettingsOpen && trayIcon?.Visible==true && Suggest.IsChecked==true && !paused &&
+        !SettingsOpen && ((trayIcon?.Visible==true && Suggest.IsChecked==true && !paused) || arm.IsActive) &&
         CanPark(shown,false) ? host.SuggestionEpoch : -1;
     void ClearPrompt(){
         var old=prompt;prompt=null;old?.Close();
@@ -110,7 +114,8 @@ sealed partial class Shell {
     internal bool PollWatch(MeetingWatch monitor,long now,long epoch){
         var watch=monitor;
         Health.Stage="WATCH_TICK";
-        Health.Mode=epoch>=0?"WATCHING":exiting?"EXIT":paused?"PAUSED":Suggest.IsChecked!=true?"DISABLED":
+        Health.Armed=arm.StateName;
+        Health.Mode=arm.IsVerifying?"VERIFYING":arm.IsCountdown?"COUNTDOWN":arm.IsArmed?"ARMED":epoch>=0?"WATCHING":exiting?"EXIT":paused?"PAUSED":Suggest.IsChecked!=true?"DISABLED":
             SettingsOpen?"SETTINGS":host.UiBlock??"NOT_READY";
         watch.SyncRecording(host.RecordingEpoch);
         bool offer=watch.Tick(now,epoch,()=>host.SuggestionEpoch);
@@ -124,6 +129,47 @@ sealed partial class Shell {
     void UpdateWatch(){
         long now=Environment.TickCount64,epoch=WatchEpoch();
         bool offer=PollWatch(watch,now,epoch);
+        if(arm.IsActive){
+            ClearPrompt();
+            bool windowReady=IsVisible && IsActive && WindowState!=WindowState.Minimized;
+            if(arm.IsVerifying){
+                // FireArmedStart owns async recheck & StartLocal; cancel immediately if window focus/settings/lock fails.
+                bool verifyOk=!exiting && IsEnabled && !SettingsOpen && host.UiBlock==null;
+                var vAct=arm.Tick(now,arm.Scope,verifyOk,false,true,windowReady,out _,out _);
+                if(vAct==ArmAction.FallbackManual){
+                    DisarmAutoStart(arm.LastNotice);
+                    Refresh();
+                }else PaintArmUi();
+                return;
+            }
+            var currentScope=CardScope(epoch);
+            bool prereqs=epoch>=0 && !exiting && IsEnabled && !preparing && !checking && downloading==null &&
+                !SettingsOpen && CanPark(shown,false) && host.UiBlock==null && host.AssetsReady && currentScope!=null;
+            bool fresh=watch.Fresh(now,epoch);
+            var action=arm.Tick(now,currentScope,prereqs,offer,fresh,windowReady,out var readyScope,out var fallback);
+            if(action==ArmAction.BeginCountdown){
+                RestoreTray();
+                // Immediately verify focus/visibility right after restoring; fail closed if activation failed.
+                if(!IsVisible || !IsActive || WindowState==WindowState.Minimized){
+                    DisarmAutoStart("Auto-start cancelled: could not bring main window to foreground. Review and press Start manually.");
+                }
+                PaintArmUi();
+                return;
+            }
+            if(action==ArmAction.FallbackManual){
+                if(trayHidden && !exiting) RestoreTray();
+                if(Suggest.IsChecked!=true || trayIcon?.Visible!=true) watch.Stop();
+                PaintArmUi();
+                return;
+            }
+            if(action==ArmAction.FireStart && readyScope!=null){
+                PaintArmUi();
+                _=FireArmedStart(readyScope);
+                return;
+            }
+            PaintArmUi();
+            return;
+        }
         if(prompt!=null && (!watch.Fresh(now,epoch)||now-promptAt>=20000))ClearPrompt();
         if(!offer || !watch.Fresh(now,WatchEpoch()))return;
         Health.Stage="CARD_CREATE";Health.Attempts++;

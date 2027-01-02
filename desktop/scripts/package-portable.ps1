@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   M87 allowlist-only portable Windows x64 staging, ZIP packaging, and audit script.
   Uses official .NET 10 AppHostDotNetSearch=AppRelative + AppHostRelativeDotNet=dotnet
@@ -12,14 +12,15 @@ param(
     [string]$OutDir = '',
     [string]$SdkRoot = '',
     [string]$NodeExe = '',
-    [string]$Version = '0.8.14',
-    [string]$Label = 'release-review'
+    [string]$Version = '0.8.7',
+    [string]$Label = 'release-review',
+    [switch]$NoLabel
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M94\publish' }
-if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M94-release-review' }
+if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M87-relocated\publish' }
+if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M87-release-review' }
 if (-not $SdkRoot)  { $SdkRoot  = Join-Path $RepoRoot 'desktop\.local\sdk' }
 if (-not $NodeExe)  { $NodeExe  = Join-Path $RepoRoot 'desktop\.local\node\node.exe' }
 
@@ -71,7 +72,7 @@ function Copy-ExactDirectory([string]$SrcDir, [string]$DstDir) {
 }
 
 $stageName = "Verba-$Version-win-x64-portable"
-$zipName   = if ([string]::IsNullOrWhiteSpace($Label)) { "$stageName.zip" } else { "$stageName-$Label.zip" }
+$zipName   = if ($NoLabel -or [string]::IsNullOrWhiteSpace($Label)) { "$stageName.zip" } else { "$stageName-$Label.zip" }
 $stageRoot = Join-Path $resolvedOut $stageName
 $zipPath   = Join-Path $resolvedOut $zipName
 
@@ -141,8 +142,12 @@ if ($manifestLfSha -ne '0E8173346335AFCBAA8C6F6450B9E95E3393EC474F93ED221E7C814B
     throw "stable.json LF SHA-256 mismatch: $manifestLfSha"
 }
 
-# 6. Complete verified licenses & third-party notices (self-contained inside repo + SDK)
+# 6. Complete verified licenses, third-party notices & local agent guide (self-contained inside repo + SDK)
 Copy-Allowlisted (Join-Path $resolvedRepo 'LICENSE') (Join-Path $stageRoot 'LICENSE')
+$agentGuide = Join-Path $resolvedRepo 'docs\desktop\AGENT-GUIDE.md'
+if (Test-Path -LiteralPath $agentGuide) {
+    Copy-Allowlisted $agentGuide (Join-Path $stageRoot 'AGENT-GUIDE.md')
+}
 Copy-Allowlisted (Join-Path $SdkRoot 'LICENSE.txt') (Join-Path $stageRoot 'notices\DOTNET-LICENSE.txt')
 Copy-Allowlisted (Join-Path $SdkRoot 'ThirdPartyNotices.txt') (Join-Path $stageRoot 'notices\DOTNET-THIRD-PARTY-NOTICES.txt')
 Copy-Allowlisted (Join-Path $SdkRoot 'sdk\10.0.405\Sdks\Microsoft.NET.Sdk.WindowsDesktop\LICENSE.TXT') (Join-Path $stageRoot 'notices\DOTNET-MIT-LICENSE.txt')
@@ -256,14 +261,6 @@ QUICK START
      (4,096 segments or 1,000,000 characters) is reached, preserving committed
      text for manual export.
 
-MEETING SUGGESTIONS
-- Point shortcuts directly to Verba.exe without arguments. Keep the folder intact.
-- Tray and suggestions are optional. Windows session activity can give false positives
-  and miss muted calls. Activity alone never starts recording.
-- Open Verba reviews settings. Start transcription explicitly confirms consent and
-  captures ALL sound on the displayed output and the displayed microphone.
-- Dismiss or ignore to do nothing. Stop from the visible window.
-
 PRIVACY & PER-USER STORAGE
 - No hidden capture, no background service, no telemetry, no automatic sharing.
 - Optional "Names, projects & terms" hints stay in RAM for the current session
@@ -296,7 +293,7 @@ $manifestObj = [ordered]@{
     version       = $Version
     target        = 'win-x64'
     deployment    = 'app-relative-framework-dependent'
-    status        = if ([string]::IsNullOrWhiteSpace($Label)) { 'release' } else { $Label }
+    status        = if ($NoLabel -or [string]::IsNullOrWhiteSpace($Label)) { 'release' } else { $Label }
     fileCount     = $entries.Count
     totalBytes    = $totalBytes
     files         = $entries

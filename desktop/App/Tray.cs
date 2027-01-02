@@ -30,10 +30,33 @@ sealed partial class Shell {
     bool exiting;
     internal static bool CanPark(Result r,bool busy)=>!busy && r.State=="IDLE" && !r.CaptureActive &&
         r.SessionId==null && !r.ExportAvailable && r.Export==null;
+    Task<bool> trayWrite=Task.FromResult(true);
+    void RestoreTrayChoices(TrayChoice value){
+        if(exiting || !host.Supervised || host.UiBlock!=null || !IsEnabled ||
+           trayIcon==null || !KeepTray.IsEnabled || !value.Keep)return;
+        KeepTray.IsChecked=true;
+        if(trayIcon?.Visible==true && KeepTray.IsChecked==true && Suggest.IsEnabled)
+            Suggest.IsChecked=value.Suggest;
+    }
     void TraySettings(){
         RecordingPanel.Children.Add(KeepTray);RecordingPanel.Children.Add(Suggest);
-        var hint=new TextBlock{Text="For this run only. Enable Keep in tray first. Suggestions check default input and output activity, without recording. Unrelated apps can trigger a suggestion. Muted calls may be missed.",TextWrapping=TextWrapping.Wrap,Margin=new(0,5,0,8)};
+        var hint=new TextBlock{Text="Both choices are remembered on this PC. Turning off Keep in tray also turns off suggestions. Pause lasts until exit. Suggestions check default input and output activity, without recording. Unrelated apps can trigger a suggestion. Muted calls may be missed.",TextWrapping=TextWrapping.Wrap,Margin=new(0,5,0,8)};
         RecordingPanel.Children.Add(hint);
+        var warning=new TextBlock{TextWrapping=TextWrapping.Wrap,Visibility=Visibility.Collapsed};
+        RecordingPanel.Children.Add(warning);
+        async void SaveClick(object sender,RoutedEventArgs e){
+            if(!host.Supervised || host.Booting || exiting)return;
+            var choice=TrayChoice.From(KeepTray.IsChecked==true,Suggest.IsChecked==true);
+            var prior=trayWrite;
+            var job=trayWrite=Task.Run(async ()=>{await prior;return choice.SaveLocal();});
+            bool saved=await job;
+            if(job!=trayWrite || exiting)return;
+            warning.Text=saved?"":"Could not save tray choices. Previous settings may return on restart.";
+            warning.Visibility=saved?Visibility.Collapsed:Visibility.Visible;
+        }
+        // Click follows Checked/Unchecked. Restoration and teardown never persist.
+        KeepTray.Click+=SaveClick;
+        Suggest.Click+=SaveClick;
         Suggest.Checked+=(_,_)=>{if(trayMenu!=null)trayMenu.Items[1].Enabled=true;};
         Suggest.Unchecked+=(_,_)=>{
             StopWatching();paused=false;
@@ -81,7 +104,18 @@ sealed partial class Shell {
         if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT")approve.IsEnabled=false;
     }
     void TrayRefresh(Result r){
-        if(trayIcon==null || KeepTray.IsChecked!=true){Health.Mode="OFF";return;}
+        if(arm.IsActive){
+            if(trayHidden && !CanPark(r,false))RestoreTray();
+            UpdateWatch();
+            if(trayIcon!=null && KeepTray.IsChecked==true){
+                Health.Stage="TRAY_ICON";
+                var armedLabel=arm.IsPendingStart?"Verba - Starting transcription…":"Verba - Armed for next meeting (one-shot)";
+                if(trayIcon.Text!=armedLabel)trayIcon.Text=armedLabel;
+                trayMenu!.Items[2].Enabled=CanPark(r,checking||preparing||downloading!=null);
+            }
+            return;
+        }
+        if(trayIcon==null || KeepTray.IsChecked!=true){Health.Mode="OFF";Health.Armed="DISARMED";return;}
         if(trayHidden && !CanPark(r,false))RestoreTray();
         UpdateWatch();
         Health.Stage="TRAY_ICON";
@@ -92,10 +126,10 @@ sealed partial class Shell {
         trayMenu!.Items[2].Enabled=CanPark(r,checking||preparing||downloading!=null);
     }
     void CloseOrPark(object? sender,System.ComponentModel.CancelEventArgs e){
-        if(!exiting && trayIcon?.Visible==true && IsEnabled && IsVisible &&
+        if(!exiting && !arm.IsPendingStart && trayIcon?.Visible==true && IsEnabled && IsVisible &&
             CanPark(host.Status(),checking||preparing||downloading!=null)){
             e.Cancel=true;if(SettingsOpen)Page(-1);trayHidden=true;Hide();return;
         }
-        exiting=true;StopWatching();host.Interrupt("QUIT",true);
+        exiting=true;DisarmAutoStart("Exited.");StopWatching();host.Interrupt("QUIT",true);
     }
 }

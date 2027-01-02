@@ -85,6 +85,7 @@ sealed partial class Shell
             b.Background=Brushes.Firebrick;b.Foreground=Brushes.White;b.MinWidth=98;
         }
         SettingsPanel();
+        MountAutoStartUi();
         v.ContextToggle.Click+=(_,_)=>{
             bool open=v.ContextBody.Visibility!=Visibility.Visible;
             v.ContextBody.Visibility=open?Visibility.Visible:Visibility.Collapsed;

@@ -164,9 +164,9 @@ sealed partial class Shell:Window
             limit.ItemsSource=new[]{0,1,5};
             limit.SelectedItem=pilotMinutes;
 
-            output.SelectionChanged+=(_,_)=>{if(!binding && !preparing && (Local(shown)||shown.App=="system"))Refresh();};
+            output.SelectionChanged+=(_,_)=>{if(!binding){DisarmAutoStart("Audio output changed. Review and re-arm if desired.");if(!preparing && (Local(shown)||shown.App=="system"))Refresh();}};
 
-            apps.SelectionChanged+=(_,e)=>{if(Equals(apps.SelectedItem,SourceProfile.Output)){if(!binding)Refresh();}else Prepare(apps,e);};
+            apps.SelectionChanged+=(_,e)=>{if(!binding)DisarmAutoStart("Audio source changed. Review and re-arm if desired.");if(Equals(apps.SelectedItem,SourceProfile.Output)){if(!binding)Refresh();}else Prepare(apps,e);};
             repeat.Click+=Prepare;
             async void Prepare(object sender,RoutedEventArgs e){
                 if(binding || checking || preparing || apps.SelectedItem is not SourceProfile p) return;
@@ -185,10 +185,10 @@ sealed partial class Shell:Window
             }
         }
         microphone.SelectionChanged+=(_,_)=>{
-            if(!binding && microphone.SelectedItem is MicChoice){manual=true;Refresh();}
+            if(!binding && microphone.SelectedItem is MicChoice){manual=true;DisarmAutoStart("Microphone changed. Review and re-arm if desired.");Refresh();}
             consent.IsChecked=false;
         };
-        limit.SelectionChanged+=(_,_)=>{if(supervised && !binding && limit.SelectedItem is int n && n is 0 or 1 or 5) pilotMinutes=n;consent.IsChecked=false;if(!binding) Refresh();};
+        limit.SelectionChanged+=(_,_)=>{if(supervised && !binding && limit.SelectedItem is int n && n is 0 or 1 or 5) pilotMinutes=n;consent.IsChecked=false;if(!binding){DisarmAutoStart("Duration limit changed. Review and re-arm if desired.");Refresh();}};
 
         void Request(string format){
             if(shown.ExportSessionId is Guid id) host.Execute(new("export",id,ExportId:Guid.NewGuid(),Format:format));
@@ -200,41 +200,54 @@ sealed partial class Shell:Window
         reject.Click+=(_,_)=>{if(shown.Export is {} e) host.ReviewExport(e,false,false); Refresh();};
         fixture.Click+=(_,_)=>{host.Execute(new("start",Guid.NewGuid(),"fixture")); Refresh();};
         start.Click+=(_,_)=>{host.Execute(new("start",Guid.NewGuid())); Refresh();};
-        approve.Click+=async (_,_)=>await StartLocal(null);
+        approve.Click+=async (_,_)=>{if(arm.IsActive)DisarmAutoStart("Manual Start pressed.");await StartLocal(null);};
         deny.Click+=(_,_)=>{if(shown.RequestId is Guid id) host.Review(id,false,0); Refresh();};
         stop.Click+=(_,_)=>{if(shown.SessionId is Guid id) host.Execute(new("stop",id)); Refresh();};
-        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized) host.Interrupt("MINIMIZED");};
+        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized){if(arm.IsPendingStart)DisarmAutoStart("Window minimized during start.");host.Interrupt("MINIMIZED");}};
         TraySettings();Closing+=CloseOrPark;
         Refresh();
     }
-    async Task StartLocal(QuickScope? quick){
-            if(checking || !IsVisible || !IsActive || WindowState==WindowState.Minimized || !approve.IsEnabled)return;
+    async Task StartLocal(QuickScope? quick,CancellationToken armCancel=default){
+            if(armCancel.IsCancellationRequested || checking || !IsVisible || !IsActive || WindowState==WindowState.Minimized || !approve.IsEnabled)return;
             if(quick!=null && quick!=CardScope(quick.Epoch))return;
+            bool isArmedStart=armCancel.CanBeCanceled;
             if(Local(shown)){
                 var rid=Guid.NewGuid();
                 localRequest=rid;
+                if(isArmedStart) armedPendingRequest=rid;
                 var lang=(string)language.SelectedItem;
                 checking=true;Refresh();
                 var result=await Task.Run(()=>host.Execute(new("start",rid,"system",lang)));
                 checking=false;Refresh();localRequest=null;
+                if(armCancel.IsCancellationRequested){
+                    CancelArmedPendingRequest();
+                    Refresh();return;
+                }
                 if(!result.Ok || shown.RequestId!=rid){
+                    if(isArmedStart) CancelArmedPendingRequest();
                     issue="Source or model changed. Recheck devices or select another source.";
                     Refresh();return;
                 }
             }
-            if(checking || shown.State!="AWAITING_APPROVAL" || shown.RequestId is not Guid id ||
-               !IsVisible || !IsActive || WindowState==WindowState.Minimized) return;
+            if(armCancel.IsCancellationRequested || checking || shown.State!="AWAITING_APPROVAL" || shown.RequestId is not Guid id ||
+               !IsVisible || !IsActive || WindowState==WindowState.Minimized){
+                if(isArmedStart) CancelArmedPendingRequest();
+                return;
+            }
             int minutes=(int)limit.SelectedItem;
             bool SameScope()=>quick==null || (shown.App=="system" && quick.Lang==shown.Language &&
                 quick.Minutes==minutes && Equals(limit.SelectedItem,minutes) && ReferenceEquals(choice,quick.Source) &&
                 Equals(microphone.SelectedItem,quick.Mic) && Equals(output.SelectedItem,quick.Output) &&
                 Equals(language.SelectedItem,quick.Lang) && !SettingsOpen);
-            if(!SameScope())return;
+            if(!SameScope()){
+                if(isArmedStart) CancelArmedPendingRequest();
+                return;
+            }
             if(!shown.Trial){
                 if(consent.IsChecked==true) host.Review(id,true,minutes);
             }else if(choice is {} c && c.Root.App==shown.App && microphone.SelectedItem is MicChoice mic){
                 var selectedOutput=shown.App=="system"?output.SelectedItem as MicChoice:null;
-                if(!c.Allows(mic,selectedOutput))return;
+                if(!c.Allows(mic,selectedOutput)){if(isArmedStart) CancelArmedPendingRequest();return;}
                 checking=true;
                 bool fromDefault=!manual && saved==null;
                 Refresh();
@@ -242,7 +255,12 @@ sealed partial class Shell:Window
                 bool valid=await Task.Run(()=>Packs.Supports(requested,Packs.ScanState(Fixture.Root)) && host.Recheck?.Invoke(c)==true &&
                     (!fromDefault || Discovery.DefaultInput()==mic.Id));
                 checking=false;
+                if(armCancel.IsCancellationRequested){
+                    CancelArmedPendingRequest();
+                    Refresh();return;
+                }
                 if(!valid){
+                    if(isArmedStart) CancelArmedPendingRequest();
                     if(shown.RequestId==id){
                         microphone.SelectedIndex=-1;
                         Page(2);
@@ -251,9 +269,15 @@ sealed partial class Shell:Window
                 }else if(IsVisible && IsActive && WindowState!=WindowState.Minimized &&
                     SameScope() && shown.RequestId==id && Equals(microphone.SelectedItem,mic) &&
                     (shown.App!="system" || Equals(output.SelectedItem,selectedOutput)) &&
-                    host.ApproveTrial(id,mic,minutes,selectedOutput,CurrentContext(),quick?.Epoch) && manual){
-                    saved=InputPreference.Key(mic);
-                    await Task.Run(()=>InputPreference.Remember(mic));
+                    (!isArmedStart || arm.IsVerifying)){
+                    bool approved=host.ApproveTrial(id,mic,minutes,selectedOutput,CurrentContext(),quick?.Epoch);
+                    if(!approved && isArmedStart) CancelArmedPendingRequest();
+                    if(approved && manual){
+                        saved=InputPreference.Key(mic);
+                        await Task.Run(()=>InputPreference.Remember(mic));
+                    }
+                }else if(isArmedStart){
+                    CancelArmedPendingRequest();
                 }
             }
             Refresh();
@@ -346,6 +370,7 @@ sealed partial class Shell:Window
         stop.IsEnabled=pending || active;
         Health.Stage="PAINT";
         Paint(r,active,pending,terminal,waiting);
+        PaintArmUi();
         Health.Stage="WINDOW_TRAY";
         TrayRefresh(r);
         if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT"){
@@ -409,11 +434,15 @@ sealed partial class Shell:Window
             initializing=true;
             try{
                 if(h.Booting)await window.Initialize(p=>Discovery.Scan(out _,p));
+                var preferences=supervised && h.Booting ? await Task.Run(TrayChoice.LoadLocal) : default;
                 if(h.Booting && !window.exiting)window.PrimeTray();
                 await Dispatcher.Yield(DispatcherPriority.ContextIdle);
                 if(!window.IsLoaded || cancel.IsCancellationRequested)return;
                 if(server.IsCompleted)h.FailBoot("IPC_SERVER_STOPPED");
-                if(h.Booting)window.CompleteStartup();
+                if(h.Booting){
+                    window.CompleteStartup();
+                    window.RestoreTrayChoices(preferences);
+                }
             }catch{h.FailBoot("UI_STARTUP_FAILED");}
             ReportFailure();
         };
@@ -436,10 +465,10 @@ sealed partial class Shell:Window
             if(e.Reason==SessionSwitchReason.SessionUnlock) h.Unlock();
             else if(e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionLogoff
                 or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
-                {h.Interrupt("SESSION_LOCKED",true);window.Dispatcher.InvokeAsync(window.StopWatching);}
+                {h.Interrupt("SESSION_LOCKED",true);window.Dispatcher.InvokeAsync(()=>{window.DisarmAutoStart("Session locked or disconnected.");window.StopWatching();});}
         };
         SystemEvents.PowerModeChanged+=(_,e)=>{
-            if(e.Mode==PowerModes.Suspend){h.Interrupt("SUSPEND",true);window.Dispatcher.InvokeAsync(window.StopWatching);}
+            if(e.Mode==PowerModes.Suspend){h.Interrupt("SUSPEND",true);window.Dispatcher.InvokeAsync(()=>{window.DisarmAutoStart("System suspended.");window.StopWatching();});}
             if(e.Mode==PowerModes.Resume) h.Unlock();
         };
         try {return app.Run(window);}
@@ -447,6 +476,7 @@ sealed partial class Shell:Window
             Volatile.Write(ref ready,null);
             h.Interrupt("QUIT",true);
             cancel.Cancel();
+            window.trayWrite.Wait(1500);
             Task.WhenAny(server,Task.Delay(1500)).GetAwaiter().GetResult();
         }
     }
