@@ -8,8 +8,10 @@ This guide is for local desktop assistants (such as Dot) interacting with **Verb
 - **Manual export gate:** `export` never writes a file by itself; it opens an explicit local confirmation in the Verba UI. Only after the owner clicks **Save** does Verba write to `%LOCALAPPDATA%\Verba.PrivateExports` and return the exact file path. Read **only** the exact file path explicitly authorized by the owner.
 - **One-shot auto-start is local UI only:** The optional 0.8.16 **Arm next meeting (one-shot)** feature is RAM-only, expires in 5 minutes, requires local participant-consent acknowledgement for all selected output audio + mic, warns that the system duplex heuristic can misidentify unrelated activity, shows a 3-second visible cancellable countdown in the active window, and **cannot be armed via CLI/IPC** (`INVALID_ARGUMENT`).
 
-## Normal GUI Launch
+## Normal GUI Launch & Optional Start with Windows
 Users open Verba normally by double-clicking `Verba.exe` (or their desktop shortcut). It starts in supervised **IDLE** mode with no automatic capture.
+
+In 0.8.17+, users may optionally enable **Start with Windows (in tray)** in **Settings → Recording** (default off, explicit per-user `Startup\Verba.lnk` targeting `Verba.exe --tray`, no registry/task/service). Launching with `--tray` parks to the tray only after genuine startup readiness when saved **Keep in tray** is enabled and the tray icon is valid (otherwise falls back to a visible window), and **never** starts recording or arms one-shot auto-start at logon. Live Windows logon behavior is not yet verified in automated tests.
 
 ## PowerShell CLI Commands
 Run `Verba.exe` from the extracted portable folder (paths with spaces must be quoted). All CLI commands output single-line UTF-8 JSON when `--json` is passed.

@@ -406,7 +406,7 @@ sealed partial class Shell:Window
         Refresh();
     }
 
-    public static int Run(bool supervised=false)
+    public static int Run(bool supervised=false,bool startInTray=false)
     {
         long origin=Environment.TickCount64;
         using var pipe=Pipe.Listen();
@@ -442,6 +442,7 @@ sealed partial class Shell:Window
                 if(h.Booting){
                     window.CompleteStartup();
                     window.RestoreTrayChoices(preferences);
+                    if(startInTray)window.TryStartInTray(preferences);
                 }
             }catch{h.FailBoot("UI_STARTUP_FAILED");}
             ReportFailure();

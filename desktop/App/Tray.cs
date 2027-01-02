@@ -23,6 +23,46 @@ internal sealed class SuggestionGate {
 sealed partial class Shell {
     internal readonly CheckBox KeepTray=new(){Content="Keep in tray when closing an idle window",Margin=new(0,12,0,6)};
     internal readonly CheckBox Suggest=new(){Content="Suggest transcription during meetings",IsEnabled=false};
+    internal readonly CheckBox StartAtLogon=new(){Content="Start with Windows (in tray)",Margin=new(0,8,0,4)};
+    internal readonly Button StartupRepairButton=new(){Content="Repair shortcut",Height=28,Padding=new(9,2,9,2),Margin=new(0,4,6,0),Visibility=Visibility.Collapsed};
+    internal readonly Button StartupRemoveButton=new(){Content="Remove shortcut",Height=28,Padding=new(9,2,9,2),Margin=new(0,4,0,0),Visibility=Visibility.Collapsed};
+    readonly TextBlock startupStatusText=new(){TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new(0,2,0,4),Visibility=Visibility.Collapsed};
+    internal string? StartupDirOverride;
+    internal string? StartupExeOverride;
+    internal string StartupStatusMessage=>startupStatusText.Text;
+    string EffectiveStartupDir=>StartupDirOverride??StartupLink.DefaultStartupDir;
+    string? EffectiveStartupExe=>StartupExeOverride??StartupLink.CurrentPortableExe();
+
+    internal static bool ShouldStartParked(bool startInTray,bool supervised,bool booting,string? uiBlock,
+        bool isEnabled,bool exiting,TrayChoice preferences,bool trayIconVisible,bool canPark)=>
+        startInTray && supervised && !booting && uiBlock==null && isEnabled && !exiting &&
+        preferences.Keep && trayIconVisible && canPark;
+
+    internal bool TryStartInTray(TrayChoice preferences){
+        bool ok=ShouldStartParked(true,host.Supervised,host.Booting,host.UiBlock,IsEnabled,exiting,
+            preferences,trayIcon?.Visible==true && KeepTray.IsChecked==true,
+            CanPark(host.Status(),checking||preparing||downloading!=null));
+        if(!ok)return false;
+        if(SettingsOpen)Page(-1);
+        trayHidden=true;
+        Hide();
+        Refresh();
+        return true;
+    }
+
+    internal void RefreshStartupUi(string? explicitError=null){
+        var info=StartupLink.Inspect(EffectiveStartupDir,EffectiveStartupExe);
+        StartAtLogon.IsChecked=info.Status==StartupStatus.Enabled;
+        StartAtLogon.IsEnabled=host.Supervised && info.Status is StartupStatus.Off or StartupStatus.Enabled;
+        bool stale=info.Status==StartupStatus.Stale;
+        StartupRepairButton.Visibility=stale && StartupLink.IsEligibleExe(EffectiveStartupExe)?Visibility.Visible:Visibility.Collapsed;
+        StartupRemoveButton.Visibility=stale?Visibility.Visible:Visibility.Collapsed;
+        string note=explicitError??info.Detail??"";
+        if(string.IsNullOrEmpty(note) && info.Status==StartupStatus.Enabled && KeepTray.IsChecked!=true)
+            note="Keep in tray is off: Verba will open visibly at logon until Keep in tray is enabled.";
+        startupStatusText.Text=note;
+        startupStatusText.Visibility=string.IsNullOrEmpty(note)?Visibility.Collapsed:Visibility.Visible;
+    }
     Forms.NotifyIcon? trayIcon;
     Forms.ContextMenuStrip? trayMenu;
     System.Drawing.Icon? trayImage;
@@ -68,7 +108,39 @@ sealed partial class Shell {
                 trayIcon.Visible=true;Suggest.IsEnabled=host.Supervised;
             }catch{KeepTray.IsChecked=false;hint.Text="Tray unavailable. The window will stay in normal mode.";}
         };
-        KeepTray.Unchecked+=(_,_)=>DisposeTray();
+        KeepTray.Unchecked+=(_,_)=>{DisposeTray();RefreshStartupUi();};
+        KeepTray.Checked+=(_,_)=>RefreshStartupUi();
+        if(host.Supervised){
+            RecordingPanel.Children.Add(StartAtLogon);
+            var startupHint=new TextBlock{Text="Adds or removes Verba.lnk in your per-user Startup folder only (no registry, task, or service). Starts in tray only after ready when Keep in tray is enabled; otherwise opens visibly. Never records or arms automatically.",TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new(0,0,0,4)};
+            startupHint.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
+            RecordingPanel.Children.Add(startupHint);
+            startupStatusText.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
+            RecordingPanel.Children.Add(startupStatusText);
+            var startupBtns=new WrapPanel();
+            startupBtns.Children.Add(StartupRepairButton);
+            startupBtns.Children.Add(StartupRemoveButton);
+            RecordingPanel.Children.Add(startupBtns);
+            StartAtLogon.Click+=(_,_)=>{
+                if(!host.Supervised || host.Booting || exiting)return;
+                bool want=StartAtLogon.IsChecked==true;
+                bool ok=want
+                    ? StartupLink.Enable(EffectiveStartupDir,EffectiveStartupExe,out var err)
+                    : StartupLink.Disable(EffectiveStartupDir,EffectiveStartupExe,out err);
+                RefreshStartupUi(ok?null:err);
+            };
+            StartupRepairButton.Click+=(_,_)=>{
+                if(!host.Supervised || host.Booting || exiting)return;
+                bool ok=StartupLink.Enable(EffectiveStartupDir,EffectiveStartupExe,out var err);
+                RefreshStartupUi(ok?null:err);
+            };
+            StartupRemoveButton.Click+=(_,_)=>{
+                if(!host.Supervised || host.Booting || exiting)return;
+                bool ok=StartupLink.Disable(EffectiveStartupDir,EffectiveStartupExe,out var err);
+                RefreshStartupUi(ok?null:err);
+            };
+            RefreshStartupUi();
+        }
         Closed+=(_,_)=>DisposeTray();
     }
     // Construct WinForms resources before READY. Never publish an icon or

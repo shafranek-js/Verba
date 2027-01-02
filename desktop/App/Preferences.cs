@@ -39,6 +39,7 @@ sealed partial class Shell{
             tabs[i].SetResourceReference(BackgroundProperty,i==tab?"Well":"Surface");
             pages[i].Visibility=i==tab?Visibility.Visible:Visibility.Collapsed;
         }
+        if(tab==0)RefreshStartupUi();
         if(tab==1 && downloading==null)ShowPacks();
         tabs[tab].Focus();v.PreferencesScroll.ScrollToTop();
     }

@@ -3,7 +3,7 @@ namespace Verba;
 
 internal static class Launcher
 {
-    internal const string Version="0.8.16";
+    internal const string Version="0.8.17";
     internal static Result Probe(){
         var r=Pipe.Send(new("host-version")).GetAwaiter().GetResult();
         return Validate(r);
