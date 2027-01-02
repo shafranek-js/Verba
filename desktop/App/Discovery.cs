@@ -86,7 +86,7 @@ internal static class Discovery
             throw new InvalidOperationException("SOURCE_AMBIGUOUS");
         return (roots[0],created[roots[0]]);
     }
-    static SelectedSource Identify(SourceProfile profile)
+    internal static SelectedSource Identify(SourceProfile profile)
     {
         var (pid,createdAt)=UniqueRoot(profile);
         using var self=Process.GetCurrentProcess();

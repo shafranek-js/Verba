@@ -33,7 +33,7 @@ public sealed class Fixture
     internal static readonly string Root=IsPortable
         ? Path.GetFullPath(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))
         : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
-            new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Name is "M52" or "M53" or "M54" or "M55" or "M56" or "M57" or "M58" or "M59" or "M60" or "M61" or "M62" or "M63" or "M64" or "M64p1" or "M65" or "M66" or "M67" or "M68" or "M69" or "M72" or "M73" or "M74" or "M75" or "M78" or "M80" or "M81" or "M82" or "M83" or "M84" or "M85" or "M86" or "M87"
+            new DirectoryInfo(AppContext.BaseDirectory).Parent?.Parent?.Name is "M52" or "M53" or "M54" or "M55" or "M56" or "M57" or "M58" or "M59" or "M60" or "M61" or "M62" or "M63" or "M64" or "M64p1" or "M65" or "M66" or "M67" or "M68" or "M69" or "M72" or "M73" or "M74" or "M75" or "M78" or "M80" or "M81" or "M82" or "M83" or "M84" or "M85" or "M86" or "M87" or "M88" or "M89" or "M90" or "M91" or "M92"
                 ? @"..\..\..\..\..\.." : @"..\..\..\..\.."));
     internal static string NodePath(string root){
         string portable=Path.Combine(root,"node","node.exe");

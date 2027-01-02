@@ -27,6 +27,7 @@ sealed partial class Shell{
         return matches.Length==1?matches[0]:null;
     }
     void Page(int tab){
+        if(tab>=0)StopWatching();
         var v=studio;
         v.Preferences.Visibility=tab<0?Visibility.Collapsed:Visibility.Visible;
         v.Workspace.Visibility=tab<0?Visibility.Visible:Visibility.Collapsed;

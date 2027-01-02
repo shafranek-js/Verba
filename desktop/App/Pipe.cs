@@ -124,7 +124,10 @@ static class Pipe
                     else if(!GetNamedPipeClientSessionId(pipe.SafePipeHandle,out int id))
                         result=new(Error:"IPC_DENIED",Reason:"CLIENT_SESSION_UNVERIFIED");
                     else if(id!=Session) result=new(Error:"IPC_DENIED",Reason:"CLIENT_SESSION_MISMATCH");
-                    else if(ready() is {} host) result=host.Execute(cmd);
+                    else if(ready() is {} host){
+                        result=host.Execute(cmd);
+                        if(cmd.Verb=="status" && result.Ok)result=result with {Tray=host.Ui.Snapshot(host.UiBlock)};
+                    }
                     else result=new("HOST_STARTING","HOST_STARTING",Reason:Launcher.Version);
                 }
                 catch { result=new(Error:"INVALID_ARGUMENT"); }

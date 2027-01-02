@@ -23,6 +23,8 @@ public record Result(string State = "UNKNOWN", string? Error = null, Guid? Reque
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public object? Diagnostics {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public object? Tray {get;init;}
     public int ProtocolVersion => 1;
     public bool Ok => Error == null;
     public bool Synthetic => !Trial;
@@ -80,10 +82,11 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
     internal void AllowOneTrial(TrialChoice verified) {lock(gate) choices.Add(verified.Root.App,verified);}
     bool Ready(string key)=>choices.ContainsKey(key) && !locked && !Pending && !Running &&
         current.State!="STOPPING" && !exports.Busy && AssetsReady;
-    internal bool ApproveTrial(Guid id,MicChoice mic,int minutes=0,MicChoice? output=null,SanitizedContext? context=null)
+    internal bool ApproveTrial(Guid id,MicChoice mic,int minutes=0,MicChoice? output=null,SanitizedContext? context=null,long? cardEpoch=null)
     {
         lock(gate){
             Tick();
+            if(cardEpoch is long origin && (current.App!="system" || suggestionEpoch!=origin+1))return false;
             if(!Pending || current.RequestId!=id || !current.Trial || Candidate==null ||
                locked || minutes is not (0 or 1 or 5) || !Candidate.Allows(mic,output) || (current.App=="system" && !Supervised)) return false;
             var selection=Candidate.Bind(mic,output);
@@ -122,6 +125,10 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
     } } }
     long since, limit;
     bool locked;
+    internal readonly UiHealth Ui=new();
+    internal string? UiBlock {get{lock(gate)return fault??(locked?"LOCKED":current.State!="IDLE"||exports.Busy?"BUSY":null);}}
+    long suggestionEpoch;
+    internal long SuggestionEpoch {get{lock(gate)return locked || fault!=null || current.State!="IDLE" || exports.Busy ? -1 : suggestionEpoch;}}
     string? fault;
     bool[]? verifiedPacks;
     internal bool[]? VerifiedPacks {
@@ -138,6 +145,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
         if(!serverEnded && age<=3000) return;
         lock(gate){
             if(fault!=null) return;
+            if(!serverEnded)Ui.Timeout();
             fault=serverEnded?"IPC_SERVER_STOPPED":"UI_HEARTBEAT_TIMEOUT";
             Interrupt(fault,true);
             current=current with {Reason=fault};
@@ -259,6 +267,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
             Tick();
             Result Reject(string code) => current with {Error=code};
             if (!cmd.Valid) return Reject("INVALID_ARGUMENT");
+            // Read-only status is enriched only at the authenticated pipe boundary.
             switch(cmd.Verb)
             {
                 case "host-version": return fault!=null?new(Error:"HOST_UNAVAILABLE",Reason:fault):locked?new(Error:"SESSION_LOCKED"):new("HOST_READY",Reason:Launcher.Version,Trial:Supervised);
@@ -290,6 +299,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
                     if((cmd.App=="fixture" || profile!=null) && (!AssetsReady || (cmd.Lang!="auto" && !Catalog.IsKnownSpeechCode(cmd.Lang)) || (PackState!=null || verifiedPacks!=null) && !SupportsLanguage(cmd.Lang)))
                         return Reject("MODEL_NOT_READY");
                     fixture=(cmd.App=="fixture" || profile!=null)?new Fixture():null;
+                    suggestionEpoch++;
                     current=new("AWAITING_APPROVAL",null,cmd.Id,Guid.NewGuid(),cmd.Lang,FixtureMode:cmd.App=="fixture",Trial:profile!=null);
                     if(profile!=null) current=current with {App=profile.Key,Source=profile.Key=="system"?"All audio on selected output + microphone":profile.Label+" app tree + selected microphone"};
                     history.Add(cmd.Id,(cmd,current));
@@ -330,7 +340,7 @@ public sealed class Controller(Func<long> now, FakeAdapters io)
     }
     public void Interrupt(string reason,bool block=false)
     {
-        lock(gate) { locked |= block; exports.Cancel("CANCELLED"); End(reason); Snapshot(); }
+        lock(gate) { suggestionEpoch++; locked |= block; exports.Cancel("CANCELLED"); End(reason); Snapshot(); }
     }
     public void Unlock() { lock(gate) locked=fault!=null; }
 }

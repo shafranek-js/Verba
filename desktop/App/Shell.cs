@@ -32,7 +32,7 @@ sealed partial class Shell:Window
     readonly Button reject=new(){Content="Decline export",Height=30};
     readonly CheckBox partial=new(){Content="I acknowledge this transcript is incomplete."};
     Result shown=new();
-    long heartbeat=Environment.TickCount64;
+    internal UiHealth Health=>host.Ui;
     readonly TextBlock outputLabel=new(){Text="Choose one Windows output device (all apps)",Margin=new(0,10,0,4),Visibility=Visibility.Collapsed};
     readonly ComboBox output=new(){Height=34,Visibility=Visibility.Collapsed};
     internal ComboBox OutputSelector=>output;
@@ -199,8 +199,16 @@ sealed partial class Shell:Window
         reject.Click+=(_,_)=>{if(shown.Export is {} e) host.ReviewExport(e,false,false); Refresh();};
         fixture.Click+=(_,_)=>{host.Execute(new("start",Guid.NewGuid(),"fixture")); Refresh();};
         start.Click+=(_,_)=>{host.Execute(new("start",Guid.NewGuid())); Refresh();};
-        approve.Click+=async (_,_)=>{
+        approve.Click+=async (_,_)=>await StartLocal(null);
+        deny.Click+=(_,_)=>{if(shown.RequestId is Guid id) host.Review(id,false,0); Refresh();};
+        stop.Click+=(_,_)=>{if(shown.SessionId is Guid id) host.Execute(new("stop",id)); Refresh();};
+        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized) host.Interrupt("MINIMIZED");};
+        TraySettings();Closing+=CloseOrPark;
+        Refresh();
+    }
+    async Task StartLocal(QuickScope? quick){
             if(checking || !IsVisible || !IsActive || WindowState==WindowState.Minimized || !approve.IsEnabled)return;
+            if(quick!=null && quick!=CardScope(quick.Epoch))return;
             if(Local(shown)){
                 var rid=Guid.NewGuid();
                 localRequest=rid;
@@ -216,6 +224,11 @@ sealed partial class Shell:Window
             if(checking || shown.State!="AWAITING_APPROVAL" || shown.RequestId is not Guid id ||
                !IsVisible || !IsActive || WindowState==WindowState.Minimized) return;
             int minutes=(int)limit.SelectedItem;
+            bool SameScope()=>quick==null || (shown.App=="system" && quick.Lang==shown.Language &&
+                quick.Minutes==minutes && Equals(limit.SelectedItem,minutes) && ReferenceEquals(choice,quick.Source) &&
+                Equals(microphone.SelectedItem,quick.Mic) && Equals(output.SelectedItem,quick.Output) &&
+                Equals(language.SelectedItem,quick.Lang) && !SettingsOpen);
+            if(!SameScope())return;
             if(!shown.Trial){
                 if(consent.IsChecked==true) host.Review(id,true,minutes);
             }else if(choice is {} c && c.Root.App==shown.App && microphone.SelectedItem is MicChoice mic){
@@ -235,25 +248,29 @@ sealed partial class Shell:Window
                         identity.Text="Input or source changed. Deny and choose New session to rescan.";
                     }
                 }else if(IsVisible && IsActive && WindowState!=WindowState.Minimized &&
-                    shown.RequestId==id && Equals(microphone.SelectedItem,mic) &&
+                    SameScope() && shown.RequestId==id && Equals(microphone.SelectedItem,mic) &&
                     (shown.App!="system" || Equals(output.SelectedItem,selectedOutput)) &&
-                    host.ApproveTrial(id,mic,minutes,selectedOutput,CurrentContext()) && manual){
+                    host.ApproveTrial(id,mic,minutes,selectedOutput,CurrentContext(),quick?.Epoch) && manual){
                     saved=InputPreference.Key(mic);
                     await Task.Run(()=>InputPreference.Remember(mic));
                 }
             }
             Refresh();
-        };
-        deny.Click+=(_,_)=>{if(shown.RequestId is Guid id) host.Review(id,false,0); Refresh();};
-        stop.Click+=(_,_)=>{if(shown.SessionId is Guid id) host.Execute(new("stop",id)); Refresh();};
-        StateChanged+=(_,_)=>{if(WindowState==WindowState.Minimized) host.Interrupt("MINIMIZED");};
-        Closing+=(_,_)=>host.Interrupt("QUIT",true);
-        Refresh();
-    }
+        }
     internal void Refresh()
     {
 
+        Dispatcher.VerifyAccess();
+        Health.Stage="STATUS";
         var r=host.Status();
+        if(trayHidden && CanPark(r,false)){
+            shown=r;
+            Health.Stage="PARKED_TRAY";
+            TrayRefresh(r);
+            Health.Complete(true);
+            return;
+        }
+        Health.Stage="CONTROLS";
         bool pending=r.State=="AWAITING_APPROVAL";
         bool active=r.State is "RECORDING" or "STARTING";
         if(shown.RequestId!=r.RequestId || !pending) consent.IsChecked=false;
@@ -326,9 +343,33 @@ sealed partial class Shell:Window
         start.IsEnabled=(!terminal || r.State=="FAILED" && block==null) && !preparing && !waiting && !pending && !active && r.State!="STOPPING";
         fixture.IsEnabled=start.IsEnabled && Fixture.Available;
         stop.IsEnabled=pending || active;
+        Health.Stage="PAINT";
         Paint(r,active,pending,terminal,waiting);
-        Interlocked.Exchange(ref heartbeat,Environment.TickCount64);
+        Health.Stage="WINDOW_TRAY";
+        TrayRefresh(r);
+        if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT"){
+            approve.IsEnabled=false;
+            studio.Outcome.Text="Interface stopped responding. Exit and reopen Verba before starting.";
+            studio.Outcome.Visibility=Visibility.Visible;
+        }
+        Health.Complete(false);
     }
+    // This callback is posted to the real dispatcher. A queued pulse is never
+    // evidence of responsiveness. Recheck age in case a normal tick won the race.
+    internal TrayPump CreateHealthPump()=>new(Dispatcher,()=>{
+        if(exiting || !Health.Due)return;
+        host.Watch(false,Health.Age);
+        bool fallback=!trayHidden;
+        Refresh();
+        if(fallback)Health.FallbackTicks++;
+    });
+
+    internal void CheckHealth(TrayPump pump,bool serverEnded){
+        host.Watch(serverEnded,Health.Age);
+        if(Health.Due)pump.Request();
+        Health.PendingPulse=pump.Waiting;
+    }
+
     public static int Run(bool supervised=false)
     {
         using var pipe=Pipe.Listen();
@@ -346,21 +387,26 @@ sealed partial class Shell:Window
             if(window.IsLoaded && !server.IsCompleted && !cancel.IsCancellationRequested)
                 Volatile.Write(ref ready,h);
         };
+        var healthPump=window.CreateHealthPump();
         using var watchdog=new System.Threading.Timer(_=>{
-            h.Watch(server.IsCompleted,Environment.TickCount64-Interlocked.Read(ref window.heartbeat));
+            window.CheckHealth(healthPump,server.IsCompleted);
             h.Status();
         },null,100,100);
         var timer=new DispatcherTimer(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(150)};
-        timer.Tick+=(_,_)=>window.Refresh();
+        timer.Tick+=(_,_)=>{
+            if(window.trayHidden || window.exiting || healthPump.Waiting)return;
+            h.Watch(false,h.Ui.Age);
+            window.Refresh();
+        };
         timer.Start();
         SystemEvents.SessionSwitch+=(_,e)=>{
             if(e.Reason==SessionSwitchReason.SessionUnlock) h.Unlock();
             else if(e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionLogoff
                 or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
-                h.Interrupt("SESSION_LOCKED",true);
+                {h.Interrupt("SESSION_LOCKED",true);window.Dispatcher.InvokeAsync(window.StopWatching);}
         };
         SystemEvents.PowerModeChanged+=(_,e)=>{
-            if(e.Mode==PowerModes.Suspend) h.Interrupt("SUSPEND",true);
+            if(e.Mode==PowerModes.Suspend){h.Interrupt("SUSPEND",true);window.Dispatcher.InvokeAsync(window.StopWatching);}
             if(e.Mode==PowerModes.Resume) h.Unlock();
         };
         try {return app.Run(window);}
@@ -372,3 +418,4 @@ sealed partial class Shell:Window
         }
     }
 }
+

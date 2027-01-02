@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   M87 allowlist-only portable Windows x64 staging, ZIP packaging, and audit script.
   Uses official .NET 10 AppHostDotNetSearch=AppRelative + AppHostRelativeDotNet=dotnet
@@ -12,14 +12,14 @@ param(
     [string]$OutDir = '',
     [string]$SdkRoot = '',
     [string]$NodeExe = '',
-    [string]$Version = '0.8.7',
+    [string]$Version = '0.8.12',
     [string]$Label = 'release-review'
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M87-relocated\publish' }
-if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M87-release-review' }
+if (-not $BuildDir) { $BuildDir = Join-Path $RepoRoot 'desktop\.local\M92\publish' }
+if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'desktop\.local\M92-release-review' }
 if (-not $SdkRoot)  { $SdkRoot  = Join-Path $RepoRoot 'desktop\.local\sdk' }
 if (-not $NodeExe)  { $NodeExe  = Join-Path $RepoRoot 'desktop\.local\node\node.exe' }
 
@@ -255,6 +255,14 @@ QUICK START
    - Sessions stop cleanly as Incomplete (PARTIAL) if transcript capacity
      (4,096 segments or 1,000,000 characters) is reached, preserving committed
      text for manual export.
+
+MEETING SUGGESTIONS
+- Point shortcuts directly to Verba.exe without arguments. Keep the folder intact.
+- Tray and suggestions are optional. Windows session activity can give false positives
+  and miss muted calls. Activity alone never starts recording.
+- Open Verba reviews settings. Start transcription explicitly confirms consent and
+  captures ALL sound on the displayed output and the displayed microphone.
+- Dismiss or ignore to do nothing. Stop from the visible window.
 
 PRIVACY & PER-USER STORAGE
 - No hidden capture, no background service, no telemetry, no automatic sharing.

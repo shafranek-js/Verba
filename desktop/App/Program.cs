@@ -11,7 +11,7 @@ static class Program
     {
         try
         {
-            if(args.Length==0 && Fixture.IsPortable) return Shell.Run(true);
+            if(args.Length==0) return Shell.Run(true); // Direct WinExe shortcut, never attach a console.
             if(args is ["desktop"]) return Shell.Run();
             if(args is ["desktop","--supervised"]) return Shell.Run(true);
             if(args.Length>0 && !Console.IsOutputRedirected) AttachConsole(-1);

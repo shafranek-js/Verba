@@ -1,0 +1,97 @@
+using System.Windows;
+using System.Windows.Controls;
+using Forms=System.Windows.Forms;
+namespace Verba;
+
+internal enum NativeMeeting { None, Teams, Telegram }
+internal readonly record struct ActivityPair(NativeMeeting Capture,NativeMeeting Render,bool Ambiguous=false);
+internal sealed class SuggestionGate {
+    NativeMeeting candidate;
+    long since,last=-1,quiet=-1,next;
+    bool sent;
+    internal bool Sample(long ms,ActivityPair pair,bool idle,bool enabled,bool unlocked){
+        if(!enabled||!idle||!unlocked||ms<last||ms<0){
+            candidate=0;quiet=-1;last=-1;return false;
+        }
+        if(last>=0 && ms-last>2500){candidate=0;quiet=-1;}
+        last=ms;
+        if(pair==default){
+            if(quiet<0)quiet=ms;
+            if(ms-quiet>=15000)sent=false;
+        }else quiet=-1;
+        if(pair.Ambiguous||pair.Capture==0||pair.Capture!=pair.Render){candidate=0;return false;}
+        if(candidate!=pair.Capture){candidate=pair.Capture;since=ms;}
+        if(sent||ms-since<8000)return false;
+        if(ms<next){sent=true;return false;}
+        sent=true;next=ms+120000;return true;
+    }
+}
+
+sealed partial class Shell {
+    internal readonly CheckBox KeepTray=new(){Content="Keep in tray when closing an idle window",Margin=new(0,12,0,6)};
+    internal readonly CheckBox Suggest=new(){Content="Suggest transcription during meetings",IsEnabled=false};
+    Forms.NotifyIcon? trayIcon;
+    Forms.ContextMenuStrip? trayMenu;
+    System.Drawing.Icon? trayImage;
+    bool trayHidden {get=>Health.Parked;set=>Health.Parked=value;}
+    bool exiting;
+    internal static bool CanPark(Result r,bool busy)=>!busy && r.State=="IDLE" && !r.CaptureActive &&
+        r.SessionId==null && !r.ExportAvailable && r.Export==null;
+    void TraySettings(){
+        RecordingPanel.Children.Add(KeepTray);RecordingPanel.Children.Add(Suggest);
+        var hint=new TextBlock{Text="For this run only. Enable Keep in tray first. Suggestions check default input and output activity, without recording. Unrelated apps can trigger a suggestion. Muted calls may be missed.",TextWrapping=TextWrapping.Wrap,Margin=new(0,5,0,8)};
+        RecordingPanel.Children.Add(hint);
+        Suggest.Checked+=(_,_)=>{if(trayMenu!=null)trayMenu.Items[1].Enabled=true;};
+        Suggest.Unchecked+=(_,_)=>{
+            StopWatching();paused=false;
+            if(trayMenu!=null){trayMenu.Items[1].Enabled=false;trayMenu.Items[1].Text="Pause suggestions";}
+        };
+        KeepTray.Checked+=(_,_)=>{
+            try {
+                using var stream=typeof(Shell).Assembly.GetManifestResourceStream("Verba.Brand.ico")!;
+                using var original=new System.Drawing.Icon(stream,32,32);
+                trayImage=(System.Drawing.Icon)original.Clone();
+                trayMenu=new();
+                trayMenu.Items.Add("Open Verba",null,(_,_)=>RestoreTray());
+                trayMenu.Items.Add("Pause suggestions",null,(_,_)=>{
+                    paused=!paused;StopWatching();
+                    trayMenu.Items[1].Text=paused?"Resume suggestions":"Pause suggestions";
+                }).Enabled=false;
+                trayMenu.Items.Add("Exit",null,(_,_)=>{
+                    if(!CanPark(host.Status(),preparing||checking||downloading!=null)){RestoreTray();return;}
+                    exiting=true;Close();
+                });
+                trayIcon=new(){Icon=trayImage,ContextMenuStrip=trayMenu,Text="Verba - Idle"};
+                trayIcon.DoubleClick+=(_,_)=>RestoreTray();
+                trayIcon.Visible=true;Suggest.IsEnabled=host.Supervised;
+            }catch{KeepTray.IsChecked=false;hint.Text="Tray unavailable. The window will stay in normal mode.";}
+        };
+        KeepTray.Unchecked+=(_,_)=>DisposeTray();
+        Closed+=(_,_)=>DisposeTray();
+    }
+    void DisposeTray(){
+        StopWatching();Suggest.IsChecked=false;Suggest.IsEnabled=false;trayIcon?.Dispose();trayIcon=null;trayMenu?.Dispose();trayMenu=null;trayImage?.Dispose();trayImage=null;
+    }
+    void RestoreTray(){
+        ClearPrompt();trayHidden=false;Show();WindowState=WindowState.Normal;Activate();
+        if(host.UiBlock=="UI_HEARTBEAT_TIMEOUT")approve.IsEnabled=false;
+    }
+    void TrayRefresh(Result r){
+        if(trayIcon==null){Health.Mode="OFF";return;}
+        if(trayHidden && !CanPark(r,false))RestoreTray();
+        UpdateWatch();
+        Health.Stage="TRAY_ICON";
+        var label="Verba - "+(host.UiBlock=="UI_HEARTBEAT_TIMEOUT"?"Restart required":r.CaptureActive?"Recording":WatchEpoch()>=0?
+            watch.Unavailable?"Session metadata unavailable":"Watching for possible meetings":
+            paused && r.State=="IDLE"?"Suggestions paused":studio.State.Text);
+        if(trayIcon.Text!=label)trayIcon.Text=label;
+        trayMenu!.Items[2].Enabled=CanPark(r,checking||preparing||downloading!=null);
+    }
+    void CloseOrPark(object? sender,System.ComponentModel.CancelEventArgs e){
+        if(!exiting && trayIcon?.Visible==true && IsEnabled && IsVisible &&
+            CanPark(host.Status(),checking||preparing||downloading!=null)){
+            e.Cancel=true;if(SettingsOpen)Page(-1);trayHidden=true;Hide();return;
+        }
+        exiting=true;StopWatching();host.Interrupt("QUIT",true);
+    }
+}
