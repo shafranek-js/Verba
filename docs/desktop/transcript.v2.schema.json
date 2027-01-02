@@ -1,0 +1,468 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verba transcript v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "revision",
+    "source",
+    "sessionId",
+    "startedAtUtc",
+    "exportedAtUtc",
+    "durationMs",
+    "status",
+    "complete",
+    "reason",
+    "warning",
+    "clockModes",
+    "segments",
+    "gaps",
+    "timingWarnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "revision": {
+      "const": 1
+    },
+    "source": {
+      "enum": [
+        "Synthetic fixture",
+        "ChatGPT Desktop",
+        "Microsoft Teams",
+        "Telegram Desktop"
+      ]
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "startedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "exportedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "COMPLETED",
+        "PARTIAL"
+      ]
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "warning": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clockModes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "remote",
+        "mic"
+      ],
+      "properties": {
+        "remote": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "deviceClockAvailable",
+            "timingUncertain",
+            "reason",
+            "devicePositionRateHz"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "device-qpc",
+                "qpc-only"
+              ]
+            },
+            "deviceClockAvailable": {
+              "type": "boolean"
+            },
+            "timingUncertain": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "devicePositionRateHz": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 384000
+            },
+            "mixSampleRateHz": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 8000,
+              "maximum": 384000
+            }
+          }
+        },
+        "mic": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "deviceClockAvailable",
+            "timingUncertain",
+            "reason",
+            "devicePositionRateHz"
+          ],
+          "properties": {
+            "mode": {
+              "const": "device-qpc"
+            },
+            "deviceClockAvailable": {
+              "const": true
+            },
+            "timingUncertain": {
+              "const": false
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "devicePositionRateHz": {
+              "type": "integer",
+              "minimum": 8000,
+              "maximum": 384000
+            },
+            "mixSampleRateHz": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 8000,
+              "maximum": 384000
+            }
+          }
+        }
+      }
+    },
+    "boundaryCounts": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "enum": [
+              "mic",
+              "remote"
+            ]
+          },
+          "hardCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hardOmitted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jumpCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jumpOmitted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reanchorCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reanchorOmitted": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "channel",
+          "hardCount",
+          "hardOmitted",
+          "jumpCount",
+          "jumpOmitted",
+          "reanchorCount",
+          "reanchorOmitted"
+        ]
+      }
+    },
+    "clockDiagnostics": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "remote": {
+          "$ref": "#/$defs/channelDiagnostics"
+        },
+        "mic": {
+          "$ref": "#/$defs/channelDiagnostics"
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "startMs",
+          "endMs",
+          "channel",
+          "language",
+          "speakerLabel",
+          "text",
+          "final",
+          "uncertain"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "const": 1
+          },
+          "startMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "endMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "channel": {
+            "enum": [
+              "mic",
+              "remote"
+            ]
+          },
+          "language": {
+            "enum": [
+              "en",
+              "ru",
+              "cs"
+            ]
+          },
+          "speakerLabel": {
+            "enum": [
+              "You (synthetic)",
+              "Remote (synthetic)",
+              "You",
+              "Remote"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "final": {
+            "const": true
+          },
+          "uncertain": {
+            "type": "boolean"
+          },
+          "spannedReanchors": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timingShiftMs": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "maxItems": 257,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "startMs",
+          "endMs",
+          "durationMs",
+          "verified",
+          "kind",
+          "reason"
+        ],
+        "properties": {
+          "channel": {
+            "enum": [
+              "mic",
+              "remote",
+              null
+            ]
+          },
+          "startMs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "endMs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "durationMs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "verified_device_gap",
+              "unverified_qpc_step",
+              "unverified_startup_position",
+              "qpc_epoch_reanchor",
+              "unknown_loss"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "timingWarnings": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "atMs",
+          "stepError100ns",
+          "residual100ns",
+          "reason"
+        ],
+        "properties": {
+          "channel": {
+            "enum": [
+              "mic",
+              "remote"
+            ]
+          },
+          "atMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stepError100ns": {
+            "type": "integer"
+          },
+          "residual100ns": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "channelDiagnostics": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "reanchorCount",
+        "totalReanchorMs",
+        "unverifiedJumpCount",
+        "totalUnverifiedJumpMs",
+        "minStepError100ns",
+        "maxStepError100ns",
+        "maxRawDrift100ns",
+        "finalRawDrift100ns",
+        "detailedIntervalsTruncated"
+      ],
+      "properties": {
+        "reanchorCount": { "type": "integer", "minimum": 0 },
+        "totalReanchorMs": { "type": "integer", "minimum": 0 },
+        "unverifiedJumpCount": { "type": "integer", "minimum": 0 },
+        "totalUnverifiedJumpMs": { "type": "integer", "minimum": 0 },
+        "minStepError100ns": { "type": "integer" },
+        "maxStepError100ns": { "type": "integer" },
+        "maxRawDrift100ns": { "type": "integer" },
+        "finalRawDrift100ns": { "type": "integer" },
+        "detailedIntervalsTruncated": { "type": "integer", "minimum": 0 },
+        "learnedRatePpm": { "type": "integer", "minimum": 0, "maximum": 50000 },
+        "maxIntervalRatePpm": { "type": "integer", "minimum": 0 },
+        "totalExcessReanchorMs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "complete": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "status": {
+        "const": "COMPLETED"
+      },
+      "segments": {
+        "minItems": 1
+      },
+      "gaps": {
+        "maxItems": 0
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "status": {
+        "const": "PARTIAL"
+      },
+      "gaps": {
+        "minItems": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verba transcript with manual attribution",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sessionId",
+    "document",
+    "assignments"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "document": {
+      "oneOf": [
+        {
+          "$ref": "transcript.v1.schema.json"
+        },
+        {
+          "$ref": "transcript.v2.schema.json"
+        },
+        {
+          "$ref": "transcript.v4.schema.json"
+        },
+        {
+          "$ref": "transcript.v5.schema.json"
+        }
+      ]
+    },
+    "assignments": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "segmentId",
+          "source",
+          "speakerId",
+          "displayName",
+          "attribution"
+        ],
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "enum": [
+              "mic",
+              "remote"
+            ]
+          },
+          "speakerId": {
+            "type": "string",
+            "pattern": "^(mic|remote|group:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "attribution": {
+            "const": "manual"
+          }
+        }
+      }
+    }
+  }
+}

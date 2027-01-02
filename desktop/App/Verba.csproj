@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.8.7</Version>
+    <UseAppHost>true</UseAppHost>
+    <ApplicationIcon>../branding/verba.ico</ApplicationIcon>
+    <Product>Verba</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../branding/verba.ico" LogicalName="Verba.Brand.ico" />
+    <Content Include="../m87/engine.cjs;../m87/native-stream.cjs;../m87/catalog.cjs;../m87/probe.cjs"
+             Link="runtime/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../m2/bridge.cjs;../m2/source.py;../m2/speech.ps1"
+             Condition="Exists('../m2/bridge.cjs')"
+             Link="runtime/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
